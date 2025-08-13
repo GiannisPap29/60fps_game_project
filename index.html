@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Enhanced Arkanoid Clone</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Scoreboard -->
+    <div id="scoreboard">
+      <div class="score-item">
+        <div class="score-label">Score</div>
+        <div class="score-value" id="score">0</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Time</div>
+        <div class="score-value timer" id="timer">00:00</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Lives</div>
+        <div class="lives" id="lives">
+          <div class="life"></div>
+          <div class="life"></div>
+          <div class="life"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Area -->
+    <div id="game">
+      <div id="fps-counter">FPS: <span id="fps">0</span></div>
+      <div id="ball"></div>
+      <div id="paddle"></div>
+      <div id="bricks"></div>
+
+      <!-- Intro Screen -->
+      <div id="intro-screen" class="overlay">
+        <h1>ARKANOID</h1>
+        <p>Break all the bricks with your ball!<br>
+           Use arrow keys to control the paddle.<br>
+           Don't let the ball fall!</p>
+        <div class="menu-buttons">
+          <button class="button" id="start-btn">START GAME</button>
+        </div>
+        <div class="instructions">
+          Press SPACE to pause during the game
+        </div>
+      </div>
+
+      <!-- Pause Menu -->
+      <div id="pause-menu" class="overlay hidden">
+        <h2>PAUSED</h2>
+        <div class="menu-buttons">
+          <button class="button" id="continue-btn">CONTINUE</button>
+          <button class="button secondary" id="restart-btn">RESTART</button>
+        </div>
+        <div class="instructions">
+          Press SPACE to continue or ESC to restart
+        </div>
+      </div>
+
+      <!-- Game Over Screen -->
+      <div id="game-over-screen" class="overlay hidden">
+        <h2>GAME OVER</h2>
+        <p>Final Score: <span id="final-score">0</span></p>
+        <p>Time Played: <span id="final-time">00:00</span></p>
+        <div class="menu-buttons">
+          <button class="button" id="play-again-btn">PLAY AGAIN</button>
+        </div>
+        <div class="instructions">
+          Press ENTER to play again
+        </div>
+      </div>
+
+      <!-- Victory Screen -->
+      <div id="victory-screen" class="overlay hidden">
+        <h1 style="color: #00ff00;">VICTORY!</h1>
+        <p>All bricks destroyed!</p>
+        <p>Final Score: <span id="victory-score">0</span></p>
+        <p>Time: <span id="victory-time">00:00</span></p>
+        <div class="menu-buttons">
+          <button class="button" id="victory-play-again-btn">PLAY AGAIN</button>
+        </div>
+        <div class="instructions">
+          Press ENTER to play again
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

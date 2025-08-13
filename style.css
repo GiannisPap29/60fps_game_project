@@ -1,0 +1,240 @@
+/* Performance-optimized styles */
+body {
+  margin: 0;
+  font-family: 'Courier New', monospace;
+  background: linear-gradient(135deg, #0c0c0c, #1a1a2e);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: 400px;
+  height: 600px;
+  margin-top: 20px;
+}
+
+/* Scoreboard */
+#scoreboard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 2px solid #00ffff;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.score-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.score-label {
+  font-size: 10px;
+  color: #00ffff;
+  text-transform: uppercase;
+}
+
+.score-value {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+/* Enable hardware acceleration for game elements */
+#game {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  background: linear-gradient(45deg, #1a1a2e, #16213e);
+  overflow: hidden;
+  border: 3px solid #00ffff;
+  border-radius: 8px;
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+  transform: translateZ(0); /* Force composite layer */
+  will-change: transform; /* Hint to browser for optimization */
+}
+
+/* Optimized paddle */
+#paddle {
+  position: absolute;
+  bottom: 20px;
+  width: 80px;
+  height: 12px;
+  background: linear-gradient(90deg, #00ff00, #00aa00);
+  left: 160px;
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+  transform: translateZ(0); /* Create composite layer */
+  will-change: transform; /* Optimize for transforms */
+}
+
+/* Optimized ball */
+#ball {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, #ff0000, #aa0000);
+  border-radius: 50%;
+  left: 194px;
+  top: 400px;
+  box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+  transform: translateZ(0); /* Create composite layer */
+  will-change: transform; /* Optimize for transforms */
+}
+
+/* Optimized bricks */
+.brick {
+  position: absolute;
+  width: 50px;
+  height: 20px;
+  background: linear-gradient(45deg, #0066ff, #004499);
+  border: 1px solid #ffffff;
+  border-radius: 3px;
+  box-shadow: 0 0 5px rgba(0, 102, 255, 0.3);
+  transform: translateZ(0); /* Create composite layer */
+  will-change: transform; /* Optimize for transforms */
+}
+
+/* Overlay screens */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  border-radius: 8px;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay h1 {
+  font-size: 2.5em;
+  color: #00ffff;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+  text-align: center;
+}
+
+.overlay h2 {
+  font-size: 2em;
+  color: #ff6600;
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px rgba(255, 102, 0, 0.5);
+}
+
+.overlay p {
+  font-size: 1.1em;
+  color: #cccccc;
+  text-align: center;
+  margin: 10px 0;
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+.button {
+  background: linear-gradient(45deg, #00ffff, #0099cc);
+  color: #000;
+  border: none;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+  margin: 8px;
+  transition: all 0.3s;
+  text-transform: uppercase;
+  box-shadow: 0 4px 15px rgba(0, 255, 255, 0.3);
+}
+
+.button:hover {
+  background: linear-gradient(45deg, #00cccc, #007799);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 255, 255, 0.4);
+}
+
+.button:active {
+  transform: translateY(0px);
+}
+
+.button.secondary {
+  background: linear-gradient(45deg, #666666, #444444);
+  color: #ffffff;
+  box-shadow: 0 4px 15px rgba(102, 102, 102, 0.3);
+}
+
+.button.secondary:hover {
+  background: linear-gradient(45deg, #777777, #555555);
+  box-shadow: 0 6px 20px rgba(119, 119, 119, 0.4);
+}
+
+/* Menu styles */
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* FPS Counter */
+#fps-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #00ff00;
+  border: 1px solid #00ff00;
+}
+
+/* Lives display */
+.lives {
+  display: flex;
+  gap: 3px;
+}
+
+.life {
+  width: 8px;
+  height: 8px;
+  background: #ff0000;
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgba(255, 0, 0, 0.5);
+}
+
+.life.lost {
+  background: #333333;
+  box-shadow: none;
+}
+
+/* Timer formatting */
+.timer {
+  font-family: 'Courier New', monospace;
+  letter-spacing: 1px;
+}
+
+/* Game instructions */
+.instructions {
+  font-size: 0.9em;
+  color: #888888;
+  margin-top: 15px;
+  text-align: center;
+}
