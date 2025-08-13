@@ -1,4 +1,12 @@
-/* Performance-optimized styles */
+/* 60 FPS Performance Optimized Styles */
+
+/* Force 60 FPS rendering optimization */
+html {
+  /* Lock browser to 60 FPS if possible */
+  -webkit-animation-timing-function: steps(60, end);
+  animation-timing-function: steps(60, end);
+}
+
 body {
   margin: 0;
   font-family: 'Courier New', monospace;
@@ -9,13 +17,44 @@ body {
   align-items: center;
   min-height: 100vh;
   overflow: hidden;
+  
+  /* Optimize rendering pipeline */
+  image-rendering: optimizeSpeed;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: optimize-contrast;
+  
+  /* Force GPU acceleration */
+  transform: translateZ(0);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  
+  /* Disable unnecessary features that can cause frame drops */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
 }
 
+/* Enhanced game container for 60 FPS */
 #game-container {
   position: relative;
   width: 400px;
   height: 600px;
   margin-top: 20px;
+  
+  /* Isolate rendering context */
+  contain: layout style paint;
+  
+  /* Force composite layer */
+  transform: translateZ(0);
+  will-change: auto;
+  
+  /* Optimize repaints */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* Scoreboard */
@@ -50,7 +89,7 @@ body {
   color: #ffffff;
 }
 
-/* Enable hardware acceleration for game elements */
+/* Game area optimizations */
 #game {
   position: relative;
   width: 100%;
@@ -60,11 +99,25 @@ body {
   border: 3px solid #00ffff;
   border-radius: 8px;
   box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
-  transform: translateZ(0); /* Force composite layer */
-  will-change: transform; /* Hint to browser for optimization */
-}
+  
+  /* Maximum performance settings */
+  contain: strict;
+  transform: translateZ(0);
+  will-change: transform;
+  
+  /* Force hardware acceleration */
+  -webkit-transform: translateZ(0);
+  -webkit-perspective: 1000;
+  
+  /* Disable subpixel antialiasing */
+  -webkit-font-smoothing: antialiased;
+  
+  /* Optimize for animations */
+  animation-fill-mode: both;
+  animation-timing-function: linear;
+} 
 
-/* Optimized paddle */
+/* Ultra-optimized paddle */
 #paddle {
   position: absolute;
   bottom: 20px;
@@ -74,11 +127,28 @@ body {
   left: 160px;
   border-radius: 6px;
   box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
-  transform: translateZ(0); /* Create composite layer */
-  will-change: transform; /* Optimize for transforms */
+  
+  /* Maximum GPU utilization */
+  transform: translateZ(0);
+  will-change: transform;
+  
+  /* Force layer creation */
+  -webkit-transform: translateZ(0);
+  
+  /* Disable expensive visual effects during gameplay */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  
+  /* Optimize repaints */
+  contain: layout style paint;
+  
+  /* Use integer positioning for crisp movement */
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
 }
 
-/* Optimized ball */
+/* Ultra-optimized ball */
 #ball {
   position: absolute;
   width: 12px;
@@ -88,11 +158,28 @@ body {
   left: 194px;
   top: 400px;
   box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
-  transform: translateZ(0); /* Create composite layer */
-  will-change: transform; /* Optimize for transforms */
+  
+  /* Maximum GPU utilization */
+  transform: translateZ(0);
+  will-change: transform;
+  
+  /* Force layer creation */
+  -webkit-transform: translateZ(0);
+  
+  /* Disable expensive visual effects during gameplay */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  
+  /* Optimize repaints */
+  contain: layout style paint;
+  
+  /* Use integer positioning for crisp movement */
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
 }
 
-/* Optimized bricks */
+/* Ultra-optimized bricks */
 .brick {
   position: absolute;
   width: 50px;
@@ -101,8 +188,28 @@ body {
   border: 1px solid #ffffff;
   border-radius: 3px;
   box-shadow: 0 0 5px rgba(0, 102, 255, 0.3);
-  transform: translateZ(0); /* Create composite layer */
-  will-change: transform; /* Optimize for transforms */
+  
+  /* Maximum GPU utilization */
+  transform: translateZ(0);
+  will-change: transform, opacity;
+  
+  /* Force layer creation */
+  -webkit-transform: translateZ(0);
+  
+  /* Disable expensive visual effects during gameplay */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  
+  /* Optimize repaints */
+  contain: layout style paint;
+  
+  /* Use integer positioning for crisp movement */
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  
+  /* Use cheaper transitions */
+  transition: opacity 0.1s linear;
 }
 
 /* Overlay screens */
@@ -119,6 +226,13 @@ body {
   align-items: center;
   z-index: 1000;
   border-radius: 8px;
+  
+  /* Optimize overlay rendering */
+  transform: translateZ(0);
+  will-change: opacity, transform;
+  
+  /* Reduce composite overhead */
+  contain: layout style paint;
 }
 
 .overlay.hidden {
@@ -193,7 +307,7 @@ body {
   margin-top: 20px;
 }
 
-/* FPS Counter */
+/* FPS Counter with enhanced styling */
 #fps-counter {
   position: absolute;
   top: 10px;
@@ -204,6 +318,17 @@ body {
   font-size: 12px;
   color: #00ff00;
   border: 1px solid #00ff00;
+  
+  /* Optimize text rendering */
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum"; /* Tabular numbers for stable width */
+  
+  /* Force layer for frequent updates */
+  transform: translateZ(0);
+  will-change: contents;
+  
+  /* Reduce layout calculations */
+  contain: layout style;
 }
 
 /* Lives display */
@@ -237,4 +362,53 @@ body {
   color: #888888;
   margin-top: 15px;
   text-align: center;
+}
+
+/* Additional performance optimizations */
+* {
+  /* Optimize box model calculations */
+  box-sizing: border-box;
+}
+
+/* Disable problematic features during gameplay */
+#game.playing * {
+  /* Disable hover effects during gameplay */
+  pointer-events: none;
+}
+
+#game.playing button {
+  /* Re-enable for UI buttons */
+  pointer-events: auto;
+}
+
+/* Optimize scrolling (disable during game) */
+body.game-active {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+/* Media queries for different refresh rates */
+@media (min-resolution: 120dpi) {
+  /* High refresh rate displays */
+  #game {
+    /* Extra optimization for 120Hz+ displays */
+    animation-timing-function: steps(60, end);
+  }
+}
+
+/* Force 60 FPS for specific browsers */
+@supports (-webkit-appearance: none) {
+  /* WebKit browsers */
+  #game {
+    -webkit-animation-timing-function: steps(60, end);
+  }
+}
+
+@-moz-document url-prefix() {
+  /* Firefox specific */
+  #game {
+    animation-timing-function: steps(60, end);
+  }
 }

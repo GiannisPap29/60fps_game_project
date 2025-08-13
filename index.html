@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Enhanced Arkanoid Clone</title>
+  <title>Enhanced Arkanoid Clone - ES6 Modules</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
@@ -45,7 +45,7 @@
           <button class="button" id="start-btn">START GAME</button>
         </div>
         <div class="instructions">
-          Press SPACE to pause during the game
+          Press SPACE to pause • ESC for quick pause • R to restart • A/D or Arrow Keys to move
         </div>
       </div>
 
@@ -57,7 +57,7 @@
           <button class="button secondary" id="restart-btn">RESTART</button>
         </div>
         <div class="instructions">
-          Press SPACE to continue or ESC to restart
+          SPACE: Continue • ESC: Restart • R: Quick Restart
         </div>
       </div>
 
@@ -90,6 +90,6 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
