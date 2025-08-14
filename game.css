@@ -1,0 +1,178 @@
+/* 60 FPS Arkanoid - Ultra-optimized CSS */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #0a0a0a;
+    color: white;
+    font-family: monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+    overflow: hidden;
+    /* Force GPU acceleration */
+    transform: translateZ(0);
+}
+
+#gameContainer {
+    position: relative;
+    width: 800px;
+    height: 600px;
+    background: linear-gradient(180deg, #111, #000);
+    border: 2px solid #333;
+    border-radius: 8px;
+    overflow: hidden;
+    /* Maximum performance optimizations */
+    contain: strict;
+    transform: translateZ(0);
+    will-change: auto;
+    backface-visibility: hidden;
+}
+
+/* Game entities - GPU accelerated */
+#ball {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: radial-gradient(circle at 30% 30%, #fff, #00f);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(0, 100, 255, 0.8);
+    /* Critical: Use transform for all movement */
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    contain: layout style paint;
+    pointer-events: none;
+}
+
+#paddle {
+    position: absolute;
+    width: 100px;
+    height: 12px;
+    background: linear-gradient(90deg, #0f0, #080);
+    border-radius: 6px;
+    box-shadow: 0 0 10px rgba(0, 255, 0, 0.6);
+    /* Critical: Use transform for all movement */
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    contain: layout style paint;
+    pointer-events: none;
+}
+
+.brick {
+    position: absolute;
+    width: 75px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    /* GPU optimization */
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    contain: layout style paint;
+    pointer-events: none;
+    /* Instant hide/show for destruction */
+    transition: none;
+}
+
+.brick-row-0 { background: linear-gradient(135deg, #f44, #a22); }
+.brick-row-1 { background: linear-gradient(135deg, #f84, #a52); }
+.brick-row-2 { background: linear-gradient(135deg, #ff4, #aa2); }
+.brick-row-3 { background: linear-gradient(135deg, #4f4, #2a2); }
+.brick-row-4 { background: linear-gradient(135deg, #44f, #22a); }
+
+/* HUD */
+#hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    font-weight: bold;
+    z-index: 100;
+    pointer-events: none;
+    /* Optimize HUD rendering */
+    contain: layout style;
+    transform: translateZ(0);
+}
+
+#fps {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    border: 1px solid #0f0;
+    color: #0f0;
+    pointer-events: none;
+    /* Monospace for stable width */
+    font-family: 'Courier New', monospace;
+    font-feature-settings: "tnum";
+    contain: layout style;
+    transform: translateZ(0);
+}
+
+#fps.warning { 
+    color: #ff0; 
+    border-color: #ff0; 
+}
+
+#fps.danger { 
+    color: #f00; 
+    border-color: #f00; 
+}
+
+#message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    font-size: 24px;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 20px;
+    border-radius: 8px;
+    display: none;
+    z-index: 200;
+}
+
+#controls {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    opacity: 0.7;
+    text-align: center;
+    pointer-events: none;
+}
+
+/* Performance optimization classes */
+.performance-low .brick {
+    box-shadow: none;
+    border: none;
+}
+
+.performance-low #ball {
+    box-shadow: none;
+}
+
+.performance-low #paddle {
+    box-shadow: none;
+}
+
+/* Hidden class for destroyed bricks */
+.hidden {
+    display: none;
+}
