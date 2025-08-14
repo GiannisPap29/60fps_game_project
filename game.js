@@ -18,7 +18,12 @@ class ArkanoidGame {
         // Game state - keep it simple!
         this.isRunning = false;
         this.isPaused = true;
-        this.gameState = 'menu'; // 'menu', 'playing', 'gameover', 'win'
+        this.gameState = 'menu'; // 'menu', 'countdown', 'playing', 'gameover', 'win'
+        
+        // Countdown state
+        this.countdownTimer = 3;
+        this.countdownInterval = null;
+        this.bricksCreated = 0;
         
         // Game objects
         this.ball = {
@@ -74,8 +79,7 @@ class ArkanoidGame {
         document.addEventListener('keydown', this.handleKeyDown);
         document.addEventListener('keyup', this.handleKeyUp);
         
-        // Create bricks
-        this.createBricks();
+        // DON'T create bricks here - we'll do it during countdown!
         
         // Initialize positions
         this.updateBallPosition();
@@ -84,13 +88,8 @@ class ArkanoidGame {
         console.log('✅ Game initialized');
     }
 
-    createBricks() {
-        // Clear existing bricks
-        const existingBricks = document.querySelectorAll('.brick');
-        existingBricks.forEach(brick => brick.remove());
-        this.bricks = [];
-        
-        // Create brick grid
+    createBricksChunk(startIndex, count) {
+        // Create a chunk of bricks to spread DOM load
         const rows = 5;
         const cols = 10;
         const brickWidth = 75;
@@ -98,33 +97,44 @@ class ArkanoidGame {
         const startX = 12.5;
         const startY = 80;
         
-        for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-                const brick = document.createElement('div');
-                brick.className = `brick brick-row-${row}`;
-                brick.id = `brick-${row}-${col}`;
-                
-                const x = startX + col * (brickWidth + 5);
-                const y = startY + row * (brickHeight + 5);
-                
-                brick.style.left = x + 'px';
-                brick.style.top = y + 'px';
-                
-                this.elements.gameContainer.appendChild(brick);
-                
-                this.bricks.push({
-                    id: `brick-${row}-${col}`,
-                    element: brick,
-                    x: x,
-                    y: y,
-                    width: brickWidth,
-                    height: brickHeight,
-                    alive: true
-                });
-            }
+        for (let i = 0; i < count && startIndex + i < 50; i++) {
+            const brickIndex = startIndex + i;
+            const row = Math.floor(brickIndex / cols);
+            const col = brickIndex % cols;
+            
+            const brick = document.createElement('div');
+            brick.className = `brick brick-row-${row}`;
+            brick.id = `brick-${row}-${col}`;
+            
+            const x = startX + col * (brickWidth + 5);
+            const y = startY + row * (brickHeight + 5);
+            
+            brick.style.left = x + 'px';
+            brick.style.top = y + 'px';
+            brick.style.opacity = '0';
+            brick.style.transform = 'scale(0.8) translateZ(0)';
+            brick.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            
+            this.elements.gameContainer.appendChild(brick);
+            
+            // Animate in
+            requestAnimationFrame(() => {
+                brick.style.opacity = '1';
+                brick.style.transform = 'scale(1) translateZ(0)';
+            });
+            
+            this.bricks.push({
+                id: `brick-${row}-${col}`,
+                element: brick,
+                x: x,
+                y: y,
+                width: brickWidth,
+                height: brickHeight,
+                alive: true
+            });
         }
         
-        console.log(`📦 Created ${this.bricks.length} bricks`);
+        console.log(`📦 Created bricks ${startIndex} to ${startIndex + count - 1}`);
     }
 
     handleKeyDown(event) {
@@ -151,8 +161,8 @@ class ArkanoidGame {
         console.log('Space pressed! Game state:', this.gameState); // DEBUG
         
         if (this.gameState === 'menu') {
-            console.log('Starting game...'); // DEBUG
-            this.start();
+            console.log('Starting countdown...'); // DEBUG
+            this.startCountdown();
         } else if (this.gameState === 'playing') {
             console.log('Pausing game...'); // DEBUG
             this.pause();
@@ -160,6 +170,48 @@ class ArkanoidGame {
             console.log('Restarting game...'); // DEBUG
             this.restart();
         }
+    }
+
+    startCountdown() {
+        if (this.countdownInterval) {
+            clearInterval(this.countdownInterval);
+        }
+        
+        console.log('🕐 Starting countdown...');
+        this.gameState = 'countdown';
+        this.countdownTimer = 3;
+        this.bricksCreated = 0;
+        
+        // Clear existing bricks
+        const existingBricks = document.querySelectorAll('.brick');
+        existingBricks.forEach(brick => brick.remove());
+        this.bricks = [];
+        
+        // Show countdown
+        this.showMessage(`<div style="font-size: 48px; color: #ff0;">${this.countdownTimer}</div>`);
+        
+        this.countdownInterval = setInterval(() => {
+            // Create bricks chunk during countdown
+            const bricksPerSecond = Math.ceil(50 / 3); // ~17 bricks per second
+            this.createBricksChunk(this.bricksCreated, bricksPerSecond);
+            this.bricksCreated += bricksPerSecond;
+            
+            this.countdownTimer--;
+            
+            if (this.countdownTimer > 0) {
+                this.showMessage(`<div style="font-size: 48px; color: #ff0;">${this.countdownTimer}</div>`);
+            } else {
+                // Start game!
+                this.showMessage(`<div style="font-size: 48px; color: #0f0; animation: pulse 0.5s;">GO!</div>`);
+                
+                setTimeout(() => {
+                    this.start();
+                }, 500);
+                
+                clearInterval(this.countdownInterval);
+                this.countdownInterval = null;
+            }
+        }, 1000);
     }
 
     start() {
@@ -237,7 +289,7 @@ class ArkanoidGame {
         // Handle input
         this.handleInput();
         
-        // Only update physics if playing
+        // Only update physics if playing (not during countdown)
         if (this.gameState !== 'playing') return;
         
         // Update ball physics
@@ -471,6 +523,12 @@ class ArkanoidGame {
     restart() {
         console.log('🔄 Restarting game...');
         
+        // Clear countdown if running
+        if (this.countdownInterval) {
+            clearInterval(this.countdownInterval);
+            this.countdownInterval = null;
+        }
+        
         // Reset game state
         this.ball.x = 400;
         this.ball.y = 300;
@@ -482,12 +540,15 @@ class ArkanoidGame {
         this.gameState = 'menu';
         this.isPaused = true;
         
-        // Recreate bricks
-        this.createBricks();
+        // Clear all bricks
+        const existingBricks = document.querySelectorAll('.brick');
+        existingBricks.forEach(brick => brick.remove());
+        this.bricks = [];
         
         // Reset performance stats
         this.frameDrops = 0;
         this.frameCount = 0;
+        this.bricksCreated = 0;
         
         this.showMessage('Press SPACE to start');
     }
