@@ -1,94 +1,147 @@
-/* ZERO FRAME DROP CSS - MINIMAL LAYERS */
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-body {
-    background: #000;
-    color: white;
-    font-family: monospace;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    contain: layout style;
-}
+        body {
+            background: #000;
+            color: white;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            contain: layout style;
+            overflow: hidden;
+        }
 
-#gameContainer {
-    position: relative;
-    width: 800px;
-    height: 600px;
-    background: #111;
-    border: 1px solid #333;
-    /* Container isolation only */
-    contain: strict;
-    overflow: hidden;
-}
+        #gameContainer {
+            position: relative;
+            width: 1200px;
+            height: 800px;
+            background: linear-gradient(180deg, #001122 0%, #000811 100%);
+            border: 2px solid #0066cc;
+            border-radius: 8px;
+            contain: strict;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 102, 204, 0.3);
+        }
 
-/* ONLY 2 COMPOSITOR LAYERS - CRITICAL FIX */
-#ball {
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    background: #0ff;
-    border-radius: 50%;
-    /* ONLY moving elements get layers */
-    will-change: transform;
-    transform: translate3d(0,0,0);
-}
+        /* ONLY 2 COMPOSITOR LAYERS - CRITICAL FIX */
+        #ball {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle, #00ffff 0%, #0088ff 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ffff;
+            will-change: transform;
+            transform: translate3d(0,0,0);
+        }
 
-#paddle {
-    position: absolute;
-    width: 100px;
-    height: 12px;
-    background: #0f0;
-    /* ONLY moving elements get layers */
-    will-change: transform;
-    transform: translate3d(0,0,0);
-}
+        #paddle {
+            position: absolute;
+            width: 120px;
+            height: 16px;
+            background: linear-gradient(180deg, #00ff00 0%, #008800 100%);
+            border-radius: 8px;
+            box-shadow: 0 0 8px #00ff00;
+            will-change: transform;
+            transform: translate3d(0,0,0);
+        }
 
-/* STATIC BRICKS - TRANSFORM POSITIONED */
-.brick {
-    position: absolute;
-    width: 75px;
-    height: 20px;
-    background: #f44;
-    /* Use transform for positioning - compositor only */
-    transform: translateZ(0);
-}
+        /* STATIC BRICKS - TRANSFORM POSITIONED */
+        .brick {
+            position: absolute;
+            width: 70px;
+            height: 25px;
+            border-radius: 4px;
+            transform: translateZ(0);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+        }
 
-/* UI - FIXED WIDTH TO PREVENT LAYOUT */
-#score {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    font-size: 16px;
-    width: 120px; /* Fixed width prevents layout shifts */
-    font-variant-numeric: tabular-nums;
-}
+        .brick.red { background: linear-gradient(180deg, #ff4444 0%, #cc2222 100%); }
+        .brick.orange { background: linear-gradient(180deg, #ff8844 0%, #cc5522 100%); }
+        .brick.yellow { background: linear-gradient(180deg, #ffff44 0%, #cccc22 100%); }
+        .brick.green { background: linear-gradient(180deg, #44ff44 0%, #22cc22 100%); }
+        .brick.blue { background: linear-gradient(180deg, #4444ff 0%, #2222cc 100%); }
+        .brick.purple { background: linear-gradient(180deg, #ff44ff 0%, #cc22cc 100%); }
 
-#fps {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    font-size: 12px;
-    color: #0f0;
-    width: 80px; /* Fixed width prevents layout shifts */
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
+        /* UI - FIXED WIDTH TO PREVENT LAYOUT */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            font-size: 16px;
+            border-bottom: 1px solid #333;
+        }
 
-#message {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 24px;
-    text-align: center;
-    background: rgba(0,0,0,0.8);
-    padding: 20px;
-    border-radius: 8px;
-}
+        #score, #lives, #level {
+            font-variant-numeric: tabular-nums;
+            color: #00ffff;
+        }
+
+        #fps {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 12px;
+            color: #0f0;
+            width: 150px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 28px;
+            text-align: center;
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 12px;
+            border: 2px solid #0066cc;
+            box-shadow: 0 0 20px rgba(0, 102, 204, 0.5);
+        }
+
+        #pauseMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            padding: 40px;
+            border-radius: 12px;
+            border: 2px solid #0066cc;
+            text-align: center;
+            display: none;
+        }
+
+        .menu-item {
+            margin: 15px 0;
+            font-size: 20px;
+            color: #00ffff;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .menu-item:hover {
+            background: rgba(0, 102, 204, 0.3);
+        }
+
+        .menu-item.selected {
+            background: rgba(0, 102, 204, 0.5);
+        }

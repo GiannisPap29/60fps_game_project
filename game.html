@@ -1,20 +1,34 @@
+<link rel="stylesheet" href="game.css">
+    <script src="game.js"></script>
+
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>60 FPS Arkanoid - Go Server</title>
+    <title>Enhanced 60 FPS Arkanoid - No Frame Drops</title>
     <link rel="stylesheet" href="game.css">
 </head>
 <body>
     <div id="gameContainer">
+        <div id="hud">
+            <div id="score">Score: 0</div>
+            <div id="level">Level: 1</div>
+            <div id="lives">Lives: 3</div>
+        </div>
         <div id="ball"></div>
         <div id="paddle"></div>
-        <div id="score">Score: 0</div>
-        <div id="fps">60 FPS</div>
-        <div id="frameDrops">Drops: 0</div>
+        <div id="fps">60 FPS | Drops: 0</div>
         <div id="message">Press SPACE to start</div>
+        <div id="pauseMenu">
+            <h3>PAUSED</h3>
+            <div class="menu-item selected" data-action="continue">Continue</div>
+            <div class="menu-item" data-action="restart">Restart</div>
+        </div>
     </div>
-    <script src="game.js"></script>
+
+  
 </body>
 </html>
