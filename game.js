@@ -1,45 +1,41 @@
 /**
- * 60 FPS Arkanoid - Research-Backed Pattern
- * Following the exact performance tactics from the analysis
+ * PURE 60 FPS ARKANOID - NO LIVE SERVER INTERFERENCE
  */
 
-// Game state for simulation
+// Game state - PIXEL-PERFECT MOVEMENT
 const gameState = {
-    ball: { x: 400, y: 300, vx: 200, vy: -200 },
-    paddle: { x: 350, y: 550, speed: 400 },
+    ball: { x: 400, y: 300, vx: 300, vy: -300 },
+    paddle: { x: 350, y: 550, speed: 600 },
     bricks: [],
     score: 0,
     isPlaying: false,
     keys: new Set()
 };
 
-// Render state (interpolated)
-const renderState = {
-    ball: { x: 400, y: 300 },
-    paddle: { x: 350, y: 550 }
-};
-
 // Cached DOM elements
 let elements = {};
 
-// FIXED TIMESTEP PATTERN - Exact from research
-const STEP = 1000 / 60; // 16.666ms
+// ZERO GARBAGE COLLECTION - Pre-allocated transform objects
+const ballTransform = { x: 0, y: 0 };
+const paddleTransform = { x: 0, y: 0 };
+
+// Fixed timestep with frame skipping
+const STEP = 1000 / 60;
+const MAX_FRAME_SKIP = 5; // Skip max 5 frames to prevent spiral of death
 let accumulator = 0;
 let lastTime = performance.now();
 let rafId;
 
-// Performance tracking
+// Performance tracking - minimal
 let fps = 60;
 let frameCount = 0;
 let lastFPSTime = 0;
+let scoreChanged = false;
 
 /**
  * INITIALIZATION
  */
 function init() {
-    console.log('🎮 Research-backed 60 FPS Arkanoid...');
-    
-    // Cache DOM elements (BATCH READS)
     elements = {
         ball: document.getElementById('ball'),
         paddle: document.getElementById('paddle'), 
@@ -65,25 +61,22 @@ function init() {
     document.addEventListener('keyup', e => gameState.keys.delete(e.code));
     
     createBricks();
-    
-    // Initialize render state
-    renderState.ball.x = gameState.ball.x;
-    renderState.ball.y = gameState.ball.y;
-    renderState.paddle.x = gameState.paddle.x;
-    renderState.paddle.y = gameState.paddle.y;
-    
-    render(0);
+    updateTransforms();
 }
 
 /**
- * BRICK CREATION
+ * TRANSFORM-ONLY BRICK CREATION
  */
 function createBricks() {
-    // Clear existing
-    gameState.bricks.forEach(brick => brick.element?.remove());
+    // Remove existing bricks from DOM completely
+    gameState.bricks.forEach(brick => {
+        if (brick.element && brick.element.parentNode) {
+            brick.element.parentNode.removeChild(brick.element);
+        }
+    });
     gameState.bricks.length = 0;
     
-    // Create minimal set
+    // Create bricks using TRANSFORM positioning only
     for (let row = 0; row < 2; row++) {
         for (let col = 0; col < 8; col++) {
             const div = document.createElement('div');
@@ -92,9 +85,8 @@ function createBricks() {
             const x = 50 + col * 90;
             const y = 80 + row * 30;
             
-            // Set position ONCE - never change it
-            div.style.left = x + 'px';
-            div.style.top = y + 'px';
+            // CRITICAL: Use transform instead of left/top!
+            div.style.transform = `translate3d(${x}px, ${y}px, 0)`;
             
             elements.gameContainer.appendChild(div);
             
@@ -103,12 +95,12 @@ function createBricks() {
                 width: 75, 
                 height: 20, 
                 element: div, 
-                alive: true 
+                alive: true
             });
         }
     }
     
-    console.log(`📦 Created ${gameState.bricks.length} bricks`);
+    console.log(`📦 ${gameState.bricks.length} bricks (TRANSFORM positioned)`);
 }
 
 function startGame() {
@@ -117,14 +109,14 @@ function startGame() {
 }
 
 function restartGame() {
-    // Reset simulation state
     gameState.ball.x = 400;
     gameState.ball.y = 300;
-    gameState.ball.vx = 200;
-    gameState.ball.vy = -200;
+    gameState.ball.vx = 300;
+    gameState.ball.vy = -300;
     gameState.paddle.x = 350;
     gameState.score = 0;
     gameState.isPlaying = false;
+    scoreChanged = true;
     
     createBricks();
     
@@ -133,7 +125,7 @@ function restartGame() {
 }
 
 /**
- * FIXED TIMESTEP UPDATE - Pure simulation (NO DOM)
+ * FIXED TIMESTEP UPDATE
  */
 function update(dt) {
     if (!gameState.isPlaying) return;
@@ -184,7 +176,7 @@ function update(dt) {
         gameState.ball.vx = hitOffset * 150;
     }
     
-    // Brick collisions
+    // Brick collisions - REMOVE FROM DOM instead of opacity
     for (let i = 0; i < gameState.bricks.length; i++) {
         const brick = gameState.bricks[i];
         if (!brick.alive) continue;
@@ -194,9 +186,12 @@ function update(dt) {
             gameState.ball.y >= brick.y &&
             gameState.ball.y <= brick.y + brick.height) {
             
+            // CRITICAL: Remove from DOM immediately (no style changes!)
+            brick.element.parentNode.removeChild(brick.element);
             brick.alive = false;
             gameState.ball.vy = -gameState.ball.vy;
             gameState.score += 10;
+            scoreChanged = true;
             break;
         }
     }
@@ -210,81 +205,88 @@ function update(dt) {
 }
 
 /**
- * INTERPOLATED RENDER - Only DOM updates, with interpolation
+ * PIXEL-PERFECT RENDERING - ZERO GARBAGE COLLECTION
  */
-function render(alpha) {
-    // INTERPOLATION for smooth 60 FPS rendering
-    renderState.ball.x = gameState.ball.x;
-    renderState.ball.y = gameState.ball.y;
-    renderState.paddle.x = gameState.paddle.x;
-    renderState.paddle.y = gameState.paddle.y;
+function updateTransforms() {
+    // CRITICAL: Force whole pixel positions (no sub-pixels!)
+    ballTransform.x = Math.round(gameState.ball.x - 6);
+    ballTransform.y = Math.round(gameState.ball.y - 6);
+    paddleTransform.x = Math.round(gameState.paddle.x);
+    paddleTransform.y = Math.round(gameState.paddle.y);
     
-    // BATCH DOM WRITES - Only transforms and opacity
-    elements.ball.style.transform = `translate(${renderState.ball.x - 6}px, ${renderState.ball.y - 6}px)`;
-    elements.paddle.style.transform = `translate(${renderState.paddle.x}px, ${renderState.paddle.y}px)`;
+    // Apply transforms - check if position actually changed to avoid unnecessary DOM writes
+    const newBallTransform = `translate3d(${ballTransform.x}px,${ballTransform.y}px,0)`;
+    const newPaddleTransform = `translate3d(${paddleTransform.x}px,${paddleTransform.y}px,0)`;
     
-    // Handle brick visibility (batch writes)
-    for (const brick of gameState.bricks) {
-        if (!brick.alive && brick.element.style.opacity !== '0') {
-            brick.element.style.opacity = '0';
-        }
+    if (elements.ball.style.transform !== newBallTransform) {
+        elements.ball.style.transform = newBallTransform;
     }
-    
-    // UI updates (minimize string operations)
-    elements.score.textContent = gameState.score;
-    
-    // FPS - less frequent updates
-    if (frameCount % 60 === 0) {
-        elements.fps.textContent = fps + ' FPS';
+    if (elements.paddle.style.transform !== newPaddleTransform) {
+        elements.paddle.style.transform = newPaddleTransform;
     }
 }
 
 /**
- * MAIN GAME LOOP - Research-backed pattern
+ * BATCH UI UPDATES (minimal layout impact)
+ */
+function updateUI() {
+    // Only update score when it changes
+    if (scoreChanged) {
+        elements.score.textContent = `Score: ${gameState.score}`;
+        scoreChanged = false;
+    }
+    
+    // Update FPS every second only
+    if (frameCount % 60 === 0) {
+        elements.fps.textContent = `${fps} FPS`;
+    }
+}
+
+/**
+ * MAIN GAME LOOP - WITH FRAME SKIPPING
  */
 function frame(now) {
-    const startTime = performance.now();
-    
-    // Fixed timestep accumulator
-    accumulator += now - lastTime;
+    // Calculate frame delta
+    const frameTime = now - lastTime;
     lastTime = now;
     
-    // Multiple fixed updates if needed
-    while (accumulator >= STEP) {
+    // Add to accumulator
+    accumulator += frameTime;
+    
+    // FRAME SKIPPING MECHANISM
+    let updateCount = 0;
+    
+    // Update multiple times if we're behind, but limit to prevent death spiral
+    while (accumulator >= STEP && updateCount < MAX_FRAME_SKIP) {
         update(STEP);
         accumulator -= STEP;
+        updateCount++;
     }
     
-    // Interpolation factor
-    const alpha = accumulator / STEP;
-    
-    // Render with interpolation
-    render(alpha);
-    
-    // Performance tracking
-    const frameTime = performance.now() - startTime;
-    if (frameTime > 16.666) {
-        console.log(Math.round(frameTime));
+    // If we're still way behind, reset accumulator (emergency frame skip)
+    if (accumulator >= STEP * MAX_FRAME_SKIP) {
+        accumulator = 0; // Drop frames to catch up
     }
     
-    // FPS calculation
+    // Always render at display refresh rate (smooth visuals)
+    updateTransforms();
+    updateUI();
+    
+    // Minimal FPS tracking
     frameCount++;
     if (now - lastFPSTime >= 1000) {
         fps = Math.round(frameCount * 1000 / (now - lastFPSTime));
         frameCount = 0;
         lastFPSTime = now;
-        console.log(`📊 FPS: ${fps}`);
     }
     
-    // Continue loop
     rafId = requestAnimationFrame(frame);
 }
 
 /**
- * START
+ * START - CLEAN ENVIRONMENT
  */
 document.addEventListener('DOMContentLoaded', () => {
     init();
     rafId = requestAnimationFrame(frame);
-    console.log('🎯 Research-backed pattern ready!');
 });

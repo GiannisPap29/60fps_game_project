@@ -1,4 +1,4 @@
-/* Research-Backed 60 FPS CSS */
+/* ZERO FRAME DROP CSS - MINIMAL LAYERS */
 
 * {
     margin: 0;
@@ -14,7 +14,6 @@ body {
     justify-content: center;
     align-items: center;
     height: 100vh;
-    /* Isolation for game area */
     contain: layout style;
 }
 
@@ -24,24 +23,21 @@ body {
     height: 600px;
     background: #111;
     border: 1px solid #333;
-    /* CRITICAL: Container optimization */
-    transform: translateZ(0);
+    /* Container isolation only */
     contain: strict;
-    /* Isolate from external layout changes */
-    content-visibility: auto;
+    overflow: hidden;
 }
 
-/* MOVING ELEMENTS - Layer promotion */
+/* ONLY 2 COMPOSITOR LAYERS - CRITICAL FIX */
 #ball {
     position: absolute;
     width: 12px;
     height: 12px;
     background: #0ff;
     border-radius: 50%;
-    /* RESEARCH-BACKED: Layer hint for fast movers only */
+    /* ONLY moving elements get layers */
     will-change: transform;
-    transform: translateZ(0);
-    contain: layout style paint;
+    transform: translate3d(0,0,0);
 }
 
 #paddle {
@@ -49,33 +45,29 @@ body {
     width: 100px;
     height: 12px;
     background: #0f0;
-    /* RESEARCH-BACKED: Layer hint for fast movers only */
+    /* ONLY moving elements get layers */
     will-change: transform;
-    transform: translateZ(0);
-    contain: layout style paint;
+    transform: translate3d(0,0,0);
 }
 
-/* STATIC ELEMENTS - No layer promotion */
+/* STATIC BRICKS - TRANSFORM POSITIONED */
 .brick {
     position: absolute;
     width: 75px;
     height: 20px;
     background: #f44;
-    /* Static positioning - no will-change */
+    /* Use transform for positioning - compositor only */
     transform: translateZ(0);
-    contain: layout style paint;
-    /* Smooth opacity transitions for hiding */
-    transition: opacity 0.1s ease;
 }
 
-/* UI ELEMENTS - Isolated */
+/* UI - FIXED WIDTH TO PREVENT LAYOUT */
 #score {
     position: absolute;
     top: 10px;
     left: 10px;
     font-size: 16px;
-    /* Isolate from game transforms */
-    contain: layout style;
+    width: 120px; /* Fixed width prevents layout shifts */
+    font-variant-numeric: tabular-nums;
 }
 
 #fps {
@@ -84,9 +76,9 @@ body {
     right: 10px;
     font-size: 12px;
     color: #0f0;
-    /* Stable width for numbers */
+    width: 80px; /* Fixed width prevents layout shifts */
+    text-align: right;
     font-variant-numeric: tabular-nums;
-    contain: layout style;
 }
 
 #message {
@@ -99,6 +91,4 @@ body {
     background: rgba(0,0,0,0.8);
     padding: 20px;
     border-radius: 8px;
-    /* Isolate overlay */
-    contain: layout style;
 }
