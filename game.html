@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced 60 FPS Arkanoid - No Frame Drops</title>
+    <link rel="stylesheet" href="game.css">
+</head>
+<body>
+    <div id="gameWrapper">
+        <!-- Instructions Panel -->
+        <div id="instructions">
+            <h3>CONTROLS</h3>
+            <div class="instruction">SPACE = Start/Pause</div>
+            <div class="instruction">ESC = Pause Menu</div>
+            <div class="instruction">Arrow Keys = Paddle</div>
+            <div class="instruction">A/D = Paddle (Alt)</div>
+            <div class="instruction">Arrow Keys = Navigate Menu</div>
+            <div class="instruction">ENTER = Select Option</div>
+        </div>
+        
+        <!-- Game Container -->
+        <div id="gameContainer">
+            <div id="hud">
+                <div id="score">Score: 0</div>
+                <div id="level">Level: 1</div>
+                <div id="lives">Lives: 3</div>
+            </div>
+            <div id="ball"></div>
+            <div id="paddle"></div>
+            <div id="fps">60 FPS | Drops: 0</div>
+            <div id="message">Press SPACE to start</div>
+            
+            <!-- Simple Pause Menu -->
+            <div id="pauseMenu">
+                <div class="pause-title">PAUSED</div>
+                <div class="menu-item selected" data-action="continue">Continue</div>
+                <div class="menu-item" data-action="restart">Restart</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modular JavaScript - CORRECT ORDER -->
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
