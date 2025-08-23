@@ -58,3 +58,130 @@ export const KEYS = {
     KEY_D: 'KeyD',
     ENTER: 'Enter'
 };
+
+// ========== NEW TILE SYSTEM CONSTANTS ==========
+
+// TILE SYSTEM CONFIGURATION
+export const TILE_SIZE = 32;
+export const TILESET_PATH = './assets/tilesets/';
+
+// TILE TYPES (from tileTypes.js)
+export const TILE_TYPES = {
+    EMPTY: 0,       // No brick
+    WEAK: 1,        // 1 hit, basic points
+    NORMAL: 2,      // 1 hit, medium points  
+    STRONG: 3,      // 2 hits, high points
+    METAL: 4,       // 3 hits, very high points
+    EXPLOSIVE: 5,   // 1 hit, destroys nearby bricks
+    REGENERATING: 6, // Comes back after time
+    MOVING: 7,      // Slides horizontally
+    POWERUP: 8      // Drops special items
+};
+
+// BRICK TILE MAPPING (CSS class names)
+export const BRICK_TILES = {
+    [TILE_TYPES.EMPTY]: '',
+    [TILE_TYPES.WEAK]: 'weak',
+    [TILE_TYPES.NORMAL]: 'normal', 
+    [TILE_TYPES.STRONG]: 'strong',
+    [TILE_TYPES.METAL]: 'metal',
+    [TILE_TYPES.EXPLOSIVE]: 'explosive',
+    [TILE_TYPES.REGENERATING]: 'regenerating',
+    [TILE_TYPES.MOVING]: 'moving',
+    [TILE_TYPES.POWERUP]: 'powerup'
+};
+
+// LEVEL SYSTEM CONSTANTS
+export const WORLDS = {
+    ANCIENT: 0,
+    SPACE: 1, 
+    UNDERWATER: 2,
+    CRYSTAL: 3,
+    INDUSTRIAL: 4,
+    FANTASY: 5
+};
+
+export const LEVEL_TYPES = {
+    TUTORIAL: 'tutorial',
+    STANDARD: 'standard',
+    BOSS: 'boss',
+    BONUS: 'bonus',
+    EXTREME: 'extreme'
+};
+
+// THEME SYSTEM CONSTANTS  
+export const THEME_IDS = {
+    ANCIENT: 'ancient',
+    SPACE: 'space',
+    OCEAN: 'ocean',
+    CRYSTAL: 'crystal',
+    INDUSTRIAL: 'industrial',
+    FANTASY: 'fantasy'
+};
+
+// TILE BEHAVIOR CONSTANTS
+export const TILE_HEALTH = {
+    [TILE_TYPES.WEAK]: 1,
+    [TILE_TYPES.NORMAL]: 1,
+    [TILE_TYPES.STRONG]: 2,
+    [TILE_TYPES.METAL]: 3,
+    [TILE_TYPES.EXPLOSIVE]: 1,
+    [TILE_TYPES.REGENERATING]: 1,
+    [TILE_TYPES.MOVING]: 1,
+    [TILE_TYPES.POWERUP]: 1
+};
+
+export const TILE_POINTS = {
+    [TILE_TYPES.WEAK]: 10,
+    [TILE_TYPES.NORMAL]: 25,
+    [TILE_TYPES.STRONG]: 50,
+    [TILE_TYPES.METAL]: 100,
+    [TILE_TYPES.EXPLOSIVE]: 75,
+    [TILE_TYPES.REGENERATING]: 40,
+    [TILE_TYPES.MOVING]: 60,
+    [TILE_TYPES.POWERUP]: 30
+};
+
+// EFFECT SYSTEM CONSTANTS
+export const EFFECT_DURATIONS = {
+    FADE_OUT: 200,
+    FADE_OUT_SLOW: 800,
+    HIT_FLASH: 150,
+    EXPLOSION: 600,
+    SPARKLE: 500,
+    REGENERATE: 1000
+};
+
+// CAMPAIGN SYSTEM CONSTANTS
+export const CAMPAIGN_SETTINGS = {
+    STARTING_LIVES: 3,
+    MAX_LIVES: 10,
+    STARTING_LEVEL: 1,
+    SCORE_MULTIPLIER_BASE: 1.0
+};
+
+// PERFORMANCE OPTIMIZATION CONSTANTS
+export const TILE_PERFORMANCE = {
+    MAX_MOVING_TILES: 20,        // Limit moving tiles per level
+    MOVING_TILE_UPDATE_RATE: 16, // ~60fps for moving tiles
+    MAX_BRICK_UPDATES_PER_FRAME: 3,
+    EFFECT_CLEANUP_DELAY: 500
+};
+
+// AUDIO SYSTEM CONSTANTS (for future audio integration)
+export const AUDIO_EVENTS = {
+    BRICK_HIT: 'brick_hit',
+    BRICK_BREAK: 'brick_break',
+    EXPLOSION: 'explosion',
+    POWERUP_DROP: 'powerup_drop',
+    LEVEL_COMPLETE: 'level_complete',
+    WORLD_COMPLETE: 'world_complete'
+};
+
+// DEBUG CONSTANTS
+export const DEBUG_MODE = {
+    SHOW_TILE_INFO: false,
+    SHOW_COLLISION_BOXES: false,
+    SKIP_LEVEL_RESTRICTIONS: false,
+    FAST_FORWARD_MODE: false
+};

@@ -1,46 +1,221 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+html<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enhanced 60 FPS Arkanoid - No Frame Drops</title>
-    <link rel="stylesheet" href="game.css">
+    <meta name="theme-color" content="#2B1810">
+    <title>Enhanced Arkanoid - Tile-Based Brick Breaker</title>
+    
+    <!-- ========== CORE STYLES (ESSENTIAL) ========== -->
+    <!-- Base styles - core game mechanics, elements, colors -->
+    <link rel="stylesheet" href="styles/base.css">
+    
+    <!-- Layout - positioning, containers, grid system -->
+    <link rel="stylesheet" href="styles/layout.css">
+    
+    <!-- Performance - 60fps critical styles, GPU acceleration -->
+    <link rel="stylesheet" href="styles/performance.css">
+    
+    <!-- ========== UI COMPONENTS ========== -->
+    <!-- HUD - score, lives, level display -->
+    <link rel="stylesheet" href="styles/ui/hud.css">
+    
+    <!-- Menus - pause menu, game over, level complete -->
+    <link rel="stylesheet" href="styles/ui/menus.css">
+    
+    <!-- Responsive - mobile and tablet support -->
+    <link rel="stylesheet" href="styles/ui/responsive.css">
+    
+    <!-- ========== VISUAL EFFECTS ========== -->
+    <!-- Animations - keyframes, transitions, movement -->
+    <link rel="stylesheet" href="styles/effects/animations.css">
+    
+    <!-- Particles - explosion effects, sparkles, trails -->
+    <link rel="stylesheet" href="styles/effects/particles.css">
+    
+    <!-- Gradients - reusable gradient patterns -->
+    <link rel="stylesheet" href="styles/effects/gradients.css">
+    
+    <!-- Shadows - drop shadows, inner shadows, glows -->
+    <link rel="stylesheet" href="styles/effects/shadows.css">
+    
+    <!-- Textures - CSS-generated textures and patterns -->
+    <link rel="stylesheet" href="styles/effects/textures.css">
+    
+    <!-- ========== DYNAMIC THEME SYSTEM ========== -->
+    <!-- Current theme loaded dynamically by themeEngine.js -->
+    <!-- Will load: ancient.css, space.css, ocean.css, etc. -->
+    <link rel="stylesheet" href="" id="currentTheme">
+    
+    <!-- ========== FALLBACK SUPPORT ========== -->
+    <!-- Legacy support if modular system fails -->
+    <noscript>
+        <link rel="stylesheet" href="game.css">
+    </noscript>
+    
+    <!-- Fallback theme if dynamic loading fails -->
+    <link rel="stylesheet" href="styles/themes/ancient.css" id="fallbackTheme">
 </head>
-<body>
+<body class="theme-ancient">
+    <!-- ========== GAME WRAPPER ========== -->
     <div id="gameWrapper">
-        <!-- Instructions Panel -->
+        <!-- ========== INSTRUCTIONS PANEL ========== -->
         <div id="instructions">
             <h3>CONTROLS</h3>
             <div class="instruction">SPACE = Start/Pause</div>
             <div class="instruction">ESC = Pause Menu</div>
             <div class="instruction">Arrow Keys = Paddle</div>
             <div class="instruction">A/D = Paddle (Alt)</div>
-            <div class="instruction">Arrow Keys = Navigate Menu</div>
-            <div class="instruction">ENTER = Select Option</div>
+            <div class="instruction">Enter = Menu Select</div>
+            
+            <h3>GAME INFO</h3>
+            <div class="instruction" id="currentWorld">Ancient Ruins</div>
+            <div class="instruction" id="currentLevel">Level 1</div>
+            <div class="instruction" id="levelProgress">0% (0/0)</div>
+            
+            <h3>CAMPAIGN</h3>
+            <div class="instruction" id="campaignStats">Levels: 0 | Worlds: 0</div>
+            <div class="instruction" id="worldProgress">World: 0/5</div>
         </div>
         
-        <!-- Game Container -->
+        <!-- ========== GAME CONTAINER ========== -->
         <div id="gameContainer">
+            <!-- ========== HUD ========== -->
             <div id="hud">
                 <div id="score">Score: 0</div>
-                <div id="level">Level: 1</div>
                 <div id="lives">Lives: 3</div>
+                <div id="level">Level: 1</div>
             </div>
+            
+            <!-- ========== GAME ELEMENTS ========== -->
             <div id="ball"></div>
             <div id="paddle"></div>
+            
+            <!-- ========== UI OVERLAYS ========== -->
             <div id="fps">60 FPS | Drops: 0</div>
             <div id="message">Press SPACE to start</div>
             
-            <!-- Simple Pause Menu -->
+            <!-- ========== PAUSE MENU ========== -->
             <div id="pauseMenu">
                 <div class="pause-title">PAUSED</div>
                 <div class="menu-item selected" data-action="continue">Continue</div>
                 <div class="menu-item" data-action="restart">Restart</div>
             </div>
+            
+            <!-- ========== LEVEL TRANSITION OVERLAY ========== -->
+            <div id="levelTransition" style="display: none;">
+                <div class="transition-content">
+                    <h2 id="transitionTitle">Level Complete!</h2>
+                    <div id="transitionSubtitle">Moving to next level...</div>
+                </div>
+            </div>
+            
+            <!-- ========== ACHIEVEMENT NOTIFICATION ========== -->
+            <div id="achievementNotification" style="display: none;">
+                <div class="achievement-content">
+                    <div class="achievement-icon">🏆</div>
+                    <div class="achievement-text">
+                        <div class="achievement-title" id="achievementTitle">Achievement Unlocked!</div>
+                        <div class="achievement-description" id="achievementDescription">First Victory</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
     
-    <!-- Modular JavaScript - CORRECT ORDER -->
+    <!-- ========== MAIN GAME SCRIPT ========== -->
     <script type="module" src="js/game.js"></script>
+    
+    <!-- ========== DEBUG INTERFACE ========== -->
+    <script>
+        // Global debug interface for development
+        window.DebugGame = {
+            showSystemStatus: function() {
+                if (window.getSystemStatus) {
+                    console.log('🛠️ System Status:', window.getSystemStatus());
+                } else {
+                    console.log('⚠️ System status not available yet');
+                }
+            },
+            skipLevel: function() {
+                if (window.debugNextLevel) {
+                    window.debugNextLevel();
+                } else {
+                    console.log('⚠️ Debug functions not available');
+                }
+            },
+            restartLevel: function() {
+                if (window.debugRestartLevel) {
+                    window.debugRestartLevel();
+                } else {
+                    console.log('⚠️ Debug functions not available');
+                }
+            }
+        };
+        
+        // Development mode detection
+        if (location.hostname === 'localhost') {
+            console.log('🛠️ Development Mode Active');
+            console.log('Available debug commands:');
+            console.log('  DebugGame.showSystemStatus() - Show system info');
+            console.log('  DebugGame.skipLevel() - Skip to next level');
+            console.log('  DebugGame.restartLevel() - Restart current level');
+            console.log('  Ctrl+N - Next level | Ctrl+R - Restart level');
+        }
+        
+        // Global error handling
+        window.onerror = function(msg, url, line, col, error) {
+            console.error('🚨 Game Error:', { msg, url, line, col, error });
+            
+            const messageEl = document.getElementById('message');
+            if (messageEl) {
+                messageEl.textContent = 'Game Error - Check console for details';
+                messageEl.style.display = 'block';
+                messageEl.style.color = '#f00';
+            }
+            
+            return false;
+        };
+        
+        // Handle module loading errors
+        window.addEventListener('unhandledrejection', function(e) {
+            console.error('🚨 Module Loading Error:', e.reason);
+            
+            const messageEl = document.getElementById('message');
+            if (messageEl && e.reason.message && e.reason.message.includes('module')) {
+                messageEl.textContent = 'Module Loading Error - Check file structure';
+                messageEl.style.display = 'block';
+                messageEl.style.color = '#f00';
+            }
+        });
+        
+        // System event listeners
+        document.addEventListener('themeChanged', function(e) {
+            console.log('🎨 Theme changed to:', e.detail.themeName);
+        });
+        
+        document.addEventListener('achievementUnlocked', function(e) {
+            console.log('🏆 Achievement unlocked:', e.detail.achievement.name);
+            
+            const notification = document.getElementById('achievementNotification');
+            const title = document.getElementById('achievementTitle');
+            const description = document.getElementById('achievementDescription');
+            
+            if (notification && title && description) {
+                title.textContent = e.detail.achievement.name;
+                description.textContent = e.detail.achievement.description;
+                
+                notification.style.display = 'block';
+                notification.classList.add('achievement-show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('achievement-show');
+                    setTimeout(() => {
+                        notification.style.display = 'none';
+                    }, 300);
+                }, 3000);
+            }
+        });
+    </script>
 </body>
 </html>
