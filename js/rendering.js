@@ -1,461 +1,459 @@
 /**
- * RENDERING AND UI UPDATES
- * Enhanced with tile system integration and level management
+ * RENDERING.JS - Rendering and Visual Updates
+ * Handles all visual updates, DOM manipulation, and UI rendering
  */
 
-import { gameState, elements, performanceData, fpsMeter, tileSystemData, levelSystemData, updatePerformanceMetrics } from './gameState.js';
-import { 
-    GAME_WIDTH, 
-    BRICK_START_Y, 
-    BRICK_WIDTH, 
-    BRICK_HEIGHT, 
-    BRICK_SPACING, 
-    BRICK_ROW_SPACING, 
-    BRICK_COLORS,
-    FPS_DROP_THRESHOLD,
-    FPS_WARNING_THRESHOLD,
-    FPS_HISTORY_LENGTH,
-    TILE_TYPES,
-    BRICK_TILES
-} from './constants.js';
+import { FRAME_RATE } from './constants.js';
+import { gameState, elements, updateFPS } from './gameState.js';
 
-// NEW: Import level system
-import { createLevelManager } from './levels/levelManager.js';
-import { getLevelById } from './levels/levelDesigns.js';
-import { globalThemeEngine } from './tiles/themeEngine.js';
-import { globalEffectManager } from './tiles/tileEffects.js';
+// ========== RENDER PERFORMANCE TRACKING ==========
+let lastFrameTime = 0;
+let frameCount = 0;
+let fpsUpdateTime = 0;
+let renderStats = {
+    frameTime: 0,
+    ballUpdates: 0,
+    paddleUpdates: 0,
+    hudUpdates: 0
+};
 
-// Initialize level manager (will be set during game initialization)
-let levelManager = null;
-
-/**
- * ENHANCED RENDERING - SMOOTH VISUALS WITH PERFORMANCE MONITORING
- */
-export function updateTransforms() {
-    const startTime = performance.now();
+// ========== MAIN RENDER LOOP ==========
+export function render() {
+    const currentTime = performance.now();
+    const deltaTime = (currentTime - lastFrameTime) / 1000; // Convert to seconds
+    lastFrameTime = currentTime;
     
-    // Ball with smooth sub-pixel positioning
-    elements.ball.style.transform = 
-        `translate3d(${(gameState.ball.x - gameState.ball.radius).toFixed(2)}px,${(gameState.ball.y - gameState.ball.radius).toFixed(2)}px,0)`;
+    const renderStart = performance.now();
     
-    // Paddle
-    elements.paddle.style.transform = 
-        `translate3d(${gameState.paddle.x.toFixed(2)}px,${gameState.paddle.y}px,0)`;
+    // Update game elements
+    updateBallPosition();
+    updatePaddlePosition();
+    updateHUD();
     
-    // Track rendering performance
-    const renderTime = performance.now() - startTime;
-    performanceData.tileRenderTime = renderTime;
-}
-
-/**
- * ENHANCED UI UPDATES WITH LEVEL SYSTEM
- */
-export function updateUI() {
-    // Original UI updates (preserved)
-    if (performanceData.scoreChanged) {
-        elements.score.textContent = `Score: ${gameState.score}`;
-        performanceData.scoreChanged = false;
-    }
+    // Calculate render performance
+    renderStats.frameTime = performance.now() - renderStart;
+    frameCount++;
     
-    if (performanceData.livesChanged) {
-        elements.lives.textContent = `Lives: ${gameState.lives}`;
-        performanceData.livesChanged = false;
-    }
-    
-    if (performanceData.levelChanged) {
-        elements.level.textContent = `Level: ${gameState.level}`;
-        performanceData.levelChanged = false;
-    }
-    
-    // NEW: Enhanced UI updates for level system
-    updateLevelSystemUI();
-}
-
-/**
- * NEW: Update level system UI elements
- */
-function updateLevelSystemUI() {
-    // Update current level info
-    if (elements.currentLevel && gameState.currentLevelData) {
-        elements.currentLevel.textContent = `${gameState.currentLevelData.name}`;
-    }
-    
-    // Update current world info  
-    if (elements.currentWorld) {
-        elements.currentWorld.textContent = gameState.currentWorld.toUpperCase();
-    }
-    
-    // Update level progress
-    if (elements.levelProgress && levelManager) {
-        const progress = levelManager.getLevelProgress();
-        if (progress) {
-            elements.levelProgress.textContent = `${progress.progress}% (${progress.bricksDestroyed}/${progress.totalBricks})`;
-        }
-    }
-    
-    // Update campaign stats
-    if (elements.campaignStats && gameState.campaignActive) {
-        const stats = gameState.campaignStats;
-        elements.campaignStats.textContent = `Levels: ${stats.levelsCompleted} | Worlds: ${stats.worldsCompleted}`;
-    }
-}
-
-/**
- * ENHANCED FPS DISPLAY WITH PERFORMANCE BREAKDOWN
- */
-export function updateFPSDisplay(now) {
-    performanceData.frameCount++;
-    if (now - performanceData.lastFPSTime >= 1000) {
-        performanceData.fps = Math.round(performanceData.frameCount * 1000 / (now - performanceData.lastFPSTime));
-        performanceData.frameCount = 0;
-        performanceData.lastFPSTime = now;
+    // Update FPS counter every second
+    if (currentTime - fpsUpdateTime >= 1000) {
+        const fps = frameCount / ((currentTime - fpsUpdateTime) / 1000);
+        updateFPS(Math.round(fps));
+        frameCount = 0;
+        fpsUpdateTime = currentTime;
         
-        // Track frame drops
-        if (performanceData.fps < FPS_DROP_THRESHOLD) {
-            fpsMeter.frameDrops++;
-            fpsMeter.consecutiveDrops++;
-            if (performanceData.fps < fpsMeter.worstFPS) {
-                fpsMeter.worstFPS = performanceData.fps;
-            }
+        // Update render stats
+        renderStats.ballUpdates = 0;
+        renderStats.paddleUpdates = 0;
+        renderStats.hudUpdates = 0;
+    }
+}
+
+// ========== BALL RENDERING ==========
+function updateBallPosition() {
+    if (!elements.ball) return;
+    
+    const ball = gameState.ball;
+    const renderStart = performance.now();
+    
+    // Update ball position using transform for better performance
+    const x = Math.round(ball.x - ball.radius);
+    const y = Math.round(ball.y - ball.radius);
+    
+    elements.ball.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    
+    // Visual feedback for stuck state
+    if (ball.stuck) {
+        elements.ball.style.opacity = '0.8';
+        elements.ball.style.filter = 'brightness(1.2)';
+    } else {
+        elements.ball.style.opacity = '1';
+        elements.ball.style.filter = 'none';
+    }
+    
+    renderStats.ballUpdates++;
+}
+
+// ========== PADDLE RENDERING ==========
+function updatePaddlePosition() {
+    if (!elements.paddle) return;
+    
+    const paddle = gameState.paddle;
+    const renderStart = performance.now();
+    
+    // Update paddle position using transform
+    const x = Math.round(paddle.x);
+    const y = Math.round(paddle.y);
+    
+    elements.paddle.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    
+    // Visual feedback for movement (could add trail effect here)
+    if (gameState.keys.size > 0) {
+        elements.paddle.style.filter = 'brightness(1.1)';
+    } else {
+        elements.paddle.style.filter = 'none';
+    }
+    
+    renderStats.paddleUpdates++;
+}
+
+// ========== HUD RENDERING ==========
+function updateHUD() {
+    const renderStart = performance.now();
+    
+    // Update score
+    if (elements.scoreDisplay) {
+        elements.scoreDisplay.textContent = `Score: ${gameState.score.toLocaleString()}`;
+    }
+    
+    // Update lives with visual indicator
+    if (elements.livesDisplay) {
+        const livesText = `Lives: ${gameState.lives}`;
+        elements.livesDisplay.textContent = livesText;
+        
+        // Color coding for lives
+        if (gameState.lives <= 1) {
+            elements.livesDisplay.style.color = '#ff4444'; // Red
+            elements.livesDisplay.style.fontWeight = 'bold';
+        } else if (gameState.lives <= 2) {
+            elements.livesDisplay.style.color = '#ffaa44'; // Orange
+            elements.livesDisplay.style.fontWeight = 'bold';
         } else {
-            if (fpsMeter.consecutiveDrops > fpsMeter.maxConsecutiveDrops) {
-                fpsMeter.maxConsecutiveDrops = fpsMeter.consecutiveDrops;
-            }
-            fpsMeter.consecutiveDrops = 0;
+            elements.livesDisplay.style.color = '#44ff44'; // Green
+            elements.livesDisplay.style.fontWeight = 'normal';
         }
-        
-        fpsMeter.frameHistory.push(performanceData.fps);
-        if (fpsMeter.frameHistory.length > FPS_HISTORY_LENGTH) {
-            fpsMeter.frameHistory.shift();
-        }
-        
-        // Enhanced FPS display with performance info
-        const performanceInfo = getPerformanceDisplayString();
-        elements.fps.textContent = `${performanceData.fps} FPS | ${performanceInfo}`;
-        elements.fps.style.color = getFPSDisplayColor(performanceData.fps);
-    }
-}
-
-/**
- * Get performance display string
- */
-function getPerformanceDisplayString() {
-    const drops = fpsMeter.frameDrops;
-    const worst = fpsMeter.worstFPS;
-    const bricks = performanceData.activeBricks || gameState.bricks.filter(b => b.alive).length;
-    const effects = performanceData.activeEffects || tileSystemData.activeEffects.size;
-    
-    return `Drops: ${drops} | Worst: ${worst} | Bricks: ${bricks} | FX: ${effects}`;
-}
-
-/**
- * Get FPS display color based on performance
- */
-function getFPSDisplayColor(fps) {
-    if (fps >= 58) return '#0f0';           // Green - excellent
-    if (fps >= FPS_WARNING_THRESHOLD) return '#ff0';  // Yellow - warning  
-    return '#f00';                          // Red - poor
-}
-
-/**
- * TILE-BASED LEVEL CREATION (Enhanced createLevel)
- */
-export async function createLevel() {
-    console.log(`🔧 Creating tile-based level ${gameState.level}...`);
-    
-    try {
-        // Initialize level manager if not already done
-        if (!levelManager) {
-            levelManager = createLevelManager(gameState, elements);
-            levelSystemData.levelManager = levelManager; // Store reference
-        }
-        
-        // Try to load level using tile system
-        const levelData = await levelManager.loadLevel(gameState.level);
-        
-        if (levelData) {
-            // Successfully loaded tile-based level
-            gameState.currentLevelData = levelData;
-            gameState.currentWorld = levelData.world;
-            gameState.currentTheme = levelData.theme;
-            
-            console.log(`✅ Tile-based level "${levelData.name}" created successfully`);
-            console.log(`🎨 Theme: ${levelData.theme} | World: ${levelData.world} | Difficulty: ${levelData.difficulty}`);
-            
-            // Update UI to reflect level change
-            performanceData.levelChanged = true;
-            
-            return true;
-        }
-    } catch (error) {
-        console.warn(`⚠️ Failed to create tile-based level ${gameState.level}:`, error);
-        console.log(`🔄 Falling back to legacy level creation...`);
     }
     
-    // Fallback to legacy level creation
-    return createLegacyLevel();
+    // Update level
+    if (elements.levelDisplay) {
+        elements.levelDisplay.textContent = `Level: ${gameState.currentLevel}`;
+    }
+    
+    // Update player name
+    if (elements.playerDisplay) {
+        elements.playerDisplay.textContent = `Player: ${gameState.playerName}`;
+    }
+    
+    renderStats.hudUpdates++;
 }
 
-/**
- * LEGACY LEVEL CREATION (Preserved as fallback)
- */
-function createLegacyLevel() {
-    console.log(`🔧 Creating legacy level ${gameState.level}...`);
+// ========== SCREEN EFFECTS ==========
+export function flashScreen(color = 'rgba(255, 255, 255, 0.3)', duration = 150) {
+    if (!elements.gameContainer) return;
     
-    // Clear existing bricks (same as original)
-    gameState.bricks.forEach(brick => {
-        if (brick.element && brick.element.parentNode) {
-            brick.element.parentNode.removeChild(brick.element);
-        }
+    const flash = document.createElement('div');
+    flash.style.cssText = `
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: ${color};
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 1;
+        transition: opacity ${duration}ms ease-out;
+    `;
+    
+    elements.gameContainer.appendChild(flash);
+    
+    // Fade out
+    requestAnimationFrame(() => {
+        flash.style.opacity = '0';
     });
-    gameState.bricks.length = 0;
-
-    // Original brick creation logic (preserved exactly)
-    const colors = BRICK_COLORS;
-    const brickWidth = BRICK_WIDTH;
-    const brickHeight = BRICK_HEIGHT;
-    const brickSpacing = BRICK_SPACING;
-    const rowSpacing = BRICK_ROW_SPACING;
     
-    // Calculate starting position to center bricks
-    const totalWidth = gameState.brickCols * brickSpacing - 8;
-    const startX = (GAME_WIDTH - totalWidth) / 2;
-    
-    for (let row = 0; row < gameState.brickRows; row++) {
-        for (let col = 0; col < gameState.brickCols; col++) {
-            const div = document.createElement('div');
-            div.className = `brick ${colors[row % colors.length]}`;
-            
-            const x = startX + col * brickSpacing;
-            const y = BRICK_START_Y + row * rowSpacing;
-            
-            div.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            elements.gameContainer.appendChild(div);
-            
-            gameState.bricks.push({ 
-                x, y, 
-                width: brickWidth, 
-                height: brickHeight, 
-                element: div, 
-                alive: true,
-                // Add basic tile compatibility
-                type: TILE_TYPES.NORMAL,
-                health: 1,
-                maxHealth: 1
-            });
+    // Remove element
+    setTimeout(() => {
+        if (flash.parentNode) {
+            flash.parentNode.removeChild(flash);
         }
-    }
-    
-    gameState.totalBricks = gameState.bricks.length;
-    console.log(`🔦 Legacy level created with ${gameState.bricks.length} bricks`);
-    
-    return true;
+    }, duration);
 }
 
-/**
- * NEW: Level management integration functions
- */
-
-/**
- * Initialize level system
- */
-export async function initLevelSystem() {
-    try {
-        console.log('🎮 Initializing level system...');
-        
-        // Initialize level manager
-        levelManager = createLevelManager(gameState, elements);
-        levelSystemData.levelManager = levelManager;
-        
-        // Initialize theme engine if not already done
-        if (!tileSystemData.themeEngine) {
-            tileSystemData.themeEngine = globalThemeEngine;
-        }
-        
-        // Initialize effect manager if not already done
-        if (!tileSystemData.effectManager) {
-            tileSystemData.effectManager = globalEffectManager;
-        }
-        
-        console.log('✅ Level system initialized successfully');
-        return true;
-        
-    } catch (error) {
-        console.error('❌ Failed to initialize level system:', error);
-        return false;
-    }
-}
-
-/**
- * Update level system (called from main game loop)
- */
-export function updateLevelSystem(deltaTime) {
-    const startTime = performance.now();
+export function shakeScreen(intensity = 5, duration = 200) {
+    if (!elements.gameContainer) return;
     
-    if (levelManager && gameState.isPlaying && !gameState.isPaused) {
-        // Update level (moving tiles, timers, etc.)
-        levelManager.updateLevel(deltaTime);
-        
-        // Check level completion
-        if (levelManager.checkLevelComplete()) {
-            // Level complete logic is handled by levelManager
-            console.log('🏆 Level completed via tile system');
-        }
-    }
+    const originalTransform = elements.gameContainer.style.transform || '';
+    let startTime = null;
     
-    // Update performance metrics
-    const updateTime = performance.now() - startTime;
-    performanceData.updateTime = updateTime;
-}
-
-/**
- * Handle level progression
- */
-export async function progressToNextLevel() {
-    if (!levelManager) {
-        console.warn('⚠️ No level manager available for progression');
-        return false;
-    }
-    
-    try {
-        const hasNextLevel = await levelManager.loadNextLevel();
+    function shake(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
         
-        if (hasNextLevel) {
-            // Update game state
-            gameState.level++;
-            gameState.isPlaying = false;
-            performanceData.levelChanged = true;
+        if (elapsed < duration) {
+            const progress = elapsed / duration;
+            const currentIntensity = intensity * (1 - progress); // Fade out shake
             
-            // Show ready message
-            elements.message.textContent = 'Press SPACE to start next level';
-            elements.message.style.display = 'block';
+            const offsetX = (Math.random() - 0.5) * currentIntensity * 2;
+            const offsetY = (Math.random() - 0.5) * currentIntensity * 2;
             
-            console.log(`⏭️ Progressed to level ${gameState.level}`);
-            return true;
+            elements.gameContainer.style.transform = 
+                `${originalTransform} translate(${offsetX}px, ${offsetY}px)`;
+            
+            requestAnimationFrame(shake);
         } else {
-            // No more levels - campaign complete or world complete
-            console.log('🎉 No more levels available - progression complete!');
-            elements.message.textContent = 'Congratulations! All levels complete!';
-            elements.message.style.display = 'block';
-            return false;
+            // Reset to original position
+            elements.gameContainer.style.transform = originalTransform;
         }
-        
-    } catch (error) {
-        console.error('❌ Failed to progress to next level:', error);
-        return false;
-    }
-}
-
-/**
- * Restart current level
- */
-export async function restartCurrentLevel() {
-    if (!levelManager) {
-        console.warn('⚠️ No level manager available for restart');
-        return createLevel(); // Fallback to basic creation
     }
     
-    try {
-        await levelManager.restartLevel();
-        
-        // Reset game state
-        gameState.isPlaying = false;
-        gameState.isPaused = false;
-        
-        // Show ready message
-        elements.message.textContent = 'Press SPACE to start';
-        elements.message.style.display = 'block';
-        
-        console.log(`🔄 Level ${gameState.level} restarted`);
-        return true;
-        
-    } catch (error) {
-        console.error('❌ Failed to restart level:', error);
-        return createLevel(); // Fallback
-    }
+    requestAnimationFrame(shake);
 }
 
-/**
- * Skip to specific level (debug function)
- */
-export async function skipToLevel(levelId) {
-    if (!levelManager) {
-        console.warn('⚠️ No level manager available for level skip');
-        return false;
+// ========== MESSAGE RENDERING ==========
+export function showMessage(text, duration = 2000, className = '') {
+    const message = document.createElement('div');
+    message.textContent = text;
+    message.style.cssText = `
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 20px 40px;
+        border-radius: 10px;
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        z-index: 1001;
+        opacity: 0;
+        transition: opacity 300ms ease-in-out;
+    `;
+    
+    if (className) {
+        message.classList.add(className);
     }
     
-    try {
-        const success = await levelManager.skipToLevel(levelId);
+    if (elements.gameContainer) {
+        elements.gameContainer.appendChild(message);
         
-        if (success) {
-            gameState.level = levelId;
-            performanceData.levelChanged = true;
-            console.log(`⏩ Skipped to level ${levelId}`);
+        // Fade in
+        requestAnimationFrame(() => {
+            message.style.opacity = '1';
+        });
+        
+        // Auto-remove after duration
+        if (duration > 0) {
+            setTimeout(() => {
+                if (message.parentNode) {
+                    message.style.opacity = '0';
+                    setTimeout(() => {
+                        if (message.parentNode) {
+                            message.parentNode.removeChild(message);
+                        }
+                    }, 300);
+                }
+            }, duration);
         }
-        
-        return success;
-        
-    } catch (error) {
-        console.error(`❌ Failed to skip to level ${levelId}:`, error);
-        return false;
     }
-}
-
-/**
- * Get current level manager (for external access)
- */
-export function getLevelManager() {
-    return levelManager;
-}
-
-/**
- * Check if tile system is available
- */
-export function isTileSystemAvailable() {
-    return levelManager !== null && tileSystemData.themeEngine !== null;
-}
-
-/**
- * Force performance mode (reduces effects for better FPS)
- */
-export function setPerformanceMode(mode) {
-    performanceData.performanceMode = mode;
     
-    switch (mode) {
-        case 'performance':
-            performanceData.reducedEffects = true;
-            performanceData.skipNonEssentialUpdates = true;
-            if (tileSystemData.effectManager) {
-                // Reduce effect complexity
-                console.log('⚡ Performance mode enabled - reducing effects');
+    return message;
+}
+
+// ========== VISUAL FEEDBACK ==========
+export function showScorePopup(points, x, y) {
+    const popup = document.createElement('div');
+    popup.textContent = `+${points}`;
+    popup.style.cssText = `
+        position: absolute;
+        left: ${x}px;
+        top: ${y}px;
+        color: #ffff00;
+        font-size: 18px;
+        font-weight: bold;
+        pointer-events: none;
+        z-index: 500;
+        transform: translate(-50%, -50%);
+        opacity: 1;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+    `;
+    
+    if (elements.gameContainer) {
+        elements.gameContainer.appendChild(popup);
+        
+        // Animate upward and fade
+        let startTime = null;
+        const duration = 1000;
+        const startY = y;
+        
+        function animate(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const elapsed = timestamp - startTime;
+            const progress = elapsed / duration;
+            
+            if (progress < 1) {
+                const currentY = startY - (progress * 50); // Move up 50px
+                const opacity = 1 - progress; // Fade out
+                
+                popup.style.top = `${currentY}px`;
+                popup.style.opacity = opacity;
+                
+                requestAnimationFrame(animate);
+            } else {
+                if (popup.parentNode) {
+                    popup.parentNode.removeChild(popup);
+                }
             }
+        }
+        
+        requestAnimationFrame(animate);
+    }
+}
+
+export function highlightTile(tile, color = '#ffffff', duration = 200) {
+    if (!tile.element) return;
+    
+    const originalFilter = tile.element.style.filter || '';
+    tile.element.style.filter = `${originalFilter} drop-shadow(0 0 8px ${color})`;
+    
+    setTimeout(() => {
+        tile.element.style.filter = originalFilter;
+    }, duration);
+}
+
+// ========== GAME STATE VISUAL UPDATES ==========
+export function updateGameStateVisuals() {
+    // Update based on current game state
+    switch (gameState.currentState) {
+        case 'menu':
+            hideAllGameMessages();
             break;
             
-        case 'quality':
-            performanceData.reducedEffects = false;
-            performanceData.skipNonEssentialUpdates = false;
-            console.log('✨ Quality mode enabled - full effects');
+        case 'playing':
+            hideAllGameMessages();
             break;
             
-        default: // 'normal'
-            performanceData.reducedEffects = false;
-            performanceData.skipNonEssentialUpdates = false;
-            console.log('⚖️ Normal mode enabled - balanced performance');
+        case 'paused':
+            showPauseOverlay();
+            break;
+            
+        case 'levelComplete':
+            showLevelCompleteMessage();
+            break;
+            
+        case 'gameOver':
+            showGameOverMessage();
             break;
     }
 }
 
-/**
- * Get rendering performance stats
- */
-export function getRenderingStats() {
+function hideAllGameMessages() {
+    if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
+    if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
+    if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
+}
+
+function showPauseOverlay() {
+    if (elements.pauseMenu) {
+        elements.pauseMenu.style.display = 'block';
+    }
+}
+
+function showLevelCompleteMessage() {
+    if (elements.levelCompleteMsg) {
+        elements.levelCompleteMsg.style.display = 'block';
+    }
+}
+
+function showGameOverMessage() {
+    if (elements.gameOverMsg) {
+        elements.gameOverMsg.style.display = 'block';
+    }
+}
+
+// ========== PERFORMANCE MONITORING ==========
+export function getRenderStats() {
     return {
-        fps: performanceData.fps,
-        renderTime: performanceData.tileRenderTime,
-        updateTime: performanceData.updateTime,
-        activeBricks: performanceData.activeBricks,
-        activeEffects: performanceData.activeEffects,
-        performanceMode: performanceData.performanceMode,
-        tileSystemEnabled: isTileSystemAvailable()
+        ...renderStats,
+        fps: gameState.fps,
+        frameTime: renderStats.frameTime.toFixed(2) + 'ms'
     };
+}
+
+export function optimizeRendering(enable = true) {
+    if (enable) {
+        // Enable GPU acceleration
+        if (elements.ball) {
+            elements.ball.style.willChange = 'transform';
+        }
+        if (elements.paddle) {
+            elements.paddle.style.willChange = 'transform';
+        }
+        console.log('🚀 Rendering optimization enabled');
+    } else {
+        // Disable GPU acceleration
+        if (elements.ball) {
+            elements.ball.style.willChange = 'auto';
+        }
+        if (elements.paddle) {
+            elements.paddle.style.willChange = 'auto';
+        }
+        console.log('🔧 Rendering optimization disabled');
+    }
+}
+
+// ========== INITIALIZATION ==========
+export function initRendering() {
+    console.log('🎨 Initializing rendering system...');
+    
+    // Enable performance optimizations
+    optimizeRendering(true);
+    
+    // Set initial render state
+    lastFrameTime = performance.now();
+    fpsUpdateTime = lastFrameTime;
+    frameCount = 0;
+    
+    // Initial render
+    render();
+    
+    console.log('✅ Rendering system initialized');
+}
+
+// ========== DEBUG RENDERING ==========
+export function showDebugInfo(show = true) {
+    if (show) {
+        const debugInfo = document.createElement('div');
+        debugInfo.id = 'debug-info';
+        debugInfo.style.cssText = `
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        `;
+        
+        if (elements.gameContainer) {
+            elements.gameContainer.appendChild(debugInfo);
+            
+            // Update debug info periodically
+            setInterval(() => {
+                const stats = getRenderStats();
+                const physicsStats = {
+                    ballX: Math.round(gameState.ball.x),
+                    ballY: Math.round(gameState.ball.y),
+                    ballSpeed: Math.round(Math.sqrt(gameState.ball.vx * gameState.ball.vx + gameState.ball.vy * gameState.ball.vy)),
+                    activeTiles: gameState.activeBricks
+                };
+                
+                debugInfo.innerHTML = `
+                    FPS: ${stats.fps}<br>
+                    Frame: ${stats.frameTime}<br>
+                    Ball: (${physicsStats.ballX}, ${physicsStats.ballY})<br>
+                    Speed: ${physicsStats.ballSpeed}<br>
+                    Tiles: ${physicsStats.activeTiles}
+                `;
+            }, 100);
+        }
+    } else {
+        const debugInfo = document.getElementById('debug-info');
+        if (debugInfo && debugInfo.parentNode) {
+            debugInfo.parentNode.removeChild(debugInfo);
+        }
+    }
 }

@@ -1,187 +1,117 @@
-//GAME CONSTANTS - All configurable values in one place
+/**
+ * CONSTANTS.JS - All Game Constants
+ * Simple configuration for our Arkanoid remake
+ */
 
-// GAME DIMENSIONS
+// ========== GAME DIMENSIONS ==========
 export const GAME_WIDTH = 1200;
 export const GAME_HEIGHT = 800;
-export const HUD_HEIGHT = 40;
+export const HUD_HEIGHT = 50;
 
-// BRICK LAYOUT
-export const BRICK_START_Y = 60;
-export const BRICK_WIDTH = 70;
-export const BRICK_HEIGHT = 25;
-export const BRICK_SPACING = 78;
-export const BRICK_ROW_SPACING = 30;
-export const BRICK_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+// ========== TILE TYPES ==========
+export const TILE_TYPES = {
+    EMPTY: 0,
+    WEAK: 1,    // 1 hit
+    NORMAL: 2,  // 1 hit  
+    STRONG: 3   // 2 hits
+};
 
-// GAME TIMING
-export const STEP = 1000 / 61; // 60 FPS fixed timestep
-export const MAX_FRAME_SKIP = 5;
+// ========== TILE PROPERTIES ==========
+export const TILE_CONFIG = {
+    [TILE_TYPES.EMPTY]: {
+        health: 0,
+        points: 0,
+        color: 'transparent'
+    },
+    [TILE_TYPES.WEAK]: {
+        health: 1,
+        points: 10,
+        color: '#87CEEB'  // Light Blue
+    },
+    [TILE_TYPES.NORMAL]: {
+        health: 1,
+        points: 25,
+        color: '#FF8C00'  // Orange
+    },
+    [TILE_TYPES.STRONG]: {
+        health: 2,
+        points: 50,
+        color: '#DC143C'  // Red
+    }
+};
 
-// BALL PROPERTIES
-export const BALL_RADIUS = 7;
-export const BALL_INITIAL_SPEED_X = 400;
-export const BALL_INITIAL_SPEED_Y = -400;
+// ========== BRICK/TILE LAYOUT ==========
+export const BRICK_WIDTH = 80;
+export const BRICK_HEIGHT = 30;
+export const BRICK_SPACING_X = 85;  // Horizontal spacing between bricks
+export const BRICK_SPACING_Y = 35;  // Vertical spacing between rows
+export const BRICK_START_X = 10;    // Left margin
+export const BRICK_START_Y = 80;    // Top margin (below HUD)
+
+// ========== BALL PROPERTIES ==========
+export const BALL_RADIUS = 8;
+export const BALL_SPEED = 400;      // Pixels per second
 export const BALL_MIN_SPEED = 300;
+export const BALL_MAX_SPEED = 800;
 
-// PADDLE PROPERTIES
+// ========== PADDLE PROPERTIES ==========
 export const PADDLE_WIDTH = 120;
-export const PADDLE_HEIGHT = 16;
-export const PADDLE_SPEED = 800;
-export const PADDLE_Y_POSITION = 750;
+export const PADDLE_HEIGHT = 20;
+export const PADDLE_SPEED = 600;    // Pixels per second
+export const PADDLE_Y = GAME_HEIGHT - 40;  // Distance from bottom
 
-// GAME MECHANICS
+// ========== GAME MECHANICS ==========
 export const INITIAL_LIVES = 3;
-export const INITIAL_BRICK_ROWS = 8;
-export const INITIAL_BRICK_COLS = 15;
-export const MAX_BRICK_ROWS = 10;
-export const LEVEL_SPEED_MULTIPLIER = 1.1;
-export const POINTS_PER_BRICK = 10;
+export const MAX_LIVES = 5;
 
-// PERFORMANCE THRESHOLDS
-export const FPS_DROP_THRESHOLD = 57;
-export const FPS_WARNING_THRESHOLD = 55;
-export const FPS_HISTORY_LENGTH = 10;
+// ========== PHYSICS ==========
+export const FRAME_RATE = 60;
+export const FRAME_TIME = 1000 / FRAME_RATE;  // ~16.67ms per frame
 
-// VISUAL EFFECTS
-export const BRICK_FADE_DURATION = 200; // milliseconds
-export const MESSAGE_FADE_DURATION = 300; // milliseconds
-
-// INPUT KEYS
+// ========== INPUT KEYS ==========
 export const KEYS = {
+    LEFT: 'ArrowLeft',
+    RIGHT: 'ArrowRight',
+    A: 'KeyA',
+    D: 'KeyD',
     SPACE: 'Space',
     ESCAPE: 'Escape',
-    ARROW_LEFT: 'ArrowLeft',
-    ARROW_RIGHT: 'ArrowRight', 
-    ARROW_UP: 'ArrowUp',
-    ARROW_DOWN: 'ArrowDown',
-    KEY_A: 'KeyA',
-    KEY_D: 'KeyD',
     ENTER: 'Enter'
 };
 
-// ========== NEW TILE SYSTEM CONSTANTS ==========
-
-// TILE SYSTEM CONFIGURATION
-export const TILE_SIZE = 32;
-export const TILESET_PATH = './assets/tilesets/';
-
-// TILE TYPES (from tileTypes.js)
-export const TILE_TYPES = {
-    EMPTY: 0,       // No brick
-    WEAK: 1,        // 1 hit, basic points
-    NORMAL: 2,      // 1 hit, medium points  
-    STRONG: 3,      // 2 hits, high points
-    METAL: 4,       // 3 hits, very high points
-    EXPLOSIVE: 5,   // 1 hit, destroys nearby bricks
-    REGENERATING: 6, // Comes back after time
-    MOVING: 7,      // Slides horizontally
-    POWERUP: 8      // Drops special items
+// ========== GAME STATES ==========
+export const GAME_STATES = {
+    MENU: 'menu',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    LEVEL_COMPLETE: 'levelComplete',
+    GAME_OVER: 'gameOver'
 };
 
-// BRICK TILE MAPPING (CSS class names)
-export const BRICK_TILES = {
-    [TILE_TYPES.EMPTY]: '',
-    [TILE_TYPES.WEAK]: 'weak',
-    [TILE_TYPES.NORMAL]: 'normal', 
-    [TILE_TYPES.STRONG]: 'strong',
-    [TILE_TYPES.METAL]: 'metal',
-    [TILE_TYPES.EXPLOSIVE]: 'explosive',
-    [TILE_TYPES.REGENERATING]: 'regenerating',
-    [TILE_TYPES.MOVING]: 'moving',
-    [TILE_TYPES.POWERUP]: 'powerup'
+// ========== LEVEL CONFIGURATION ==========
+export const LEVEL_CONFIG = {
+    GRID_COLS: 14,    // Max columns in level grid
+    GRID_ROWS: 10,    // Max rows in level grid
+    MIN_BRICKS: 5,    // Minimum bricks per level
+    MAX_BRICKS: 140   // Maximum bricks per level
 };
 
-// LEVEL SYSTEM CONSTANTS
-export const WORLDS = {
-    ANCIENT: 0,
-    SPACE: 1, 
-    UNDERWATER: 2,
-    CRYSTAL: 3,
-    INDUSTRIAL: 4,
-    FANTASY: 5
+// ========== VISUAL EFFECTS ==========
+export const EFFECTS = {
+    BRICK_FADE_TIME: 200,    // Milliseconds
+    SCREEN_SHAKE_TIME: 150,  // Milliseconds
+    MESSAGE_FADE_TIME: 300   // Milliseconds
 };
 
-export const LEVEL_TYPES = {
-    TUTORIAL: 'tutorial',
-    STANDARD: 'standard',
-    BOSS: 'boss',
-    BONUS: 'bonus',
-    EXTREME: 'extreme'
+// ========== SCORING ==========
+export const SCORING = {
+    LEVEL_COMPLETE_BONUS: 500,
+    PERFECT_LEVEL_BONUS: 1000,  // No lives lost
+    COMBO_MULTIPLIER: 1.1       // Per consecutive hit
 };
 
-// THEME SYSTEM CONSTANTS  
-export const THEME_IDS = {
-    ANCIENT: 'ancient',
-    SPACE: 'space',
-    OCEAN: 'ocean',
-    CRYSTAL: 'crystal',
-    INDUSTRIAL: 'industrial',
-    FANTASY: 'fantasy'
-};
-
-// TILE BEHAVIOR CONSTANTS
-export const TILE_HEALTH = {
-    [TILE_TYPES.WEAK]: 1,
-    [TILE_TYPES.NORMAL]: 1,
-    [TILE_TYPES.STRONG]: 2,
-    [TILE_TYPES.METAL]: 3,
-    [TILE_TYPES.EXPLOSIVE]: 1,
-    [TILE_TYPES.REGENERATING]: 1,
-    [TILE_TYPES.MOVING]: 1,
-    [TILE_TYPES.POWERUP]: 1
-};
-
-export const TILE_POINTS = {
-    [TILE_TYPES.WEAK]: 10,
-    [TILE_TYPES.NORMAL]: 25,
-    [TILE_TYPES.STRONG]: 50,
-    [TILE_TYPES.METAL]: 100,
-    [TILE_TYPES.EXPLOSIVE]: 75,
-    [TILE_TYPES.REGENERATING]: 40,
-    [TILE_TYPES.MOVING]: 60,
-    [TILE_TYPES.POWERUP]: 30
-};
-
-// EFFECT SYSTEM CONSTANTS
-export const EFFECT_DURATIONS = {
-    FADE_OUT: 200,
-    FADE_OUT_SLOW: 800,
-    HIT_FLASH: 150,
-    EXPLOSION: 600,
-    SPARKLE: 500,
-    REGENERATE: 1000
-};
-
-// CAMPAIGN SYSTEM CONSTANTS
-export const CAMPAIGN_SETTINGS = {
-    STARTING_LIVES: 3,
-    MAX_LIVES: 10,
-    STARTING_LEVEL: 1,
-    SCORE_MULTIPLIER_BASE: 1.0
-};
-
-// PERFORMANCE OPTIMIZATION CONSTANTS
-export const TILE_PERFORMANCE = {
-    MAX_MOVING_TILES: 20,        // Limit moving tiles per level
-    MOVING_TILE_UPDATE_RATE: 16, // ~60fps for moving tiles
-    MAX_BRICK_UPDATES_PER_FRAME: 3,
-    EFFECT_CLEANUP_DELAY: 500
-};
-
-// AUDIO SYSTEM CONSTANTS (for future audio integration)
-export const AUDIO_EVENTS = {
-    BRICK_HIT: 'brick_hit',
-    BRICK_BREAK: 'brick_break',
-    EXPLOSION: 'explosion',
-    POWERUP_DROP: 'powerup_drop',
-    LEVEL_COMPLETE: 'level_complete',
-    WORLD_COMPLETE: 'world_complete'
-};
-
-// DEBUG CONSTANTS
-export const DEBUG_MODE = {
-    SHOW_TILE_INFO: false,
-    SHOW_COLLISION_BOXES: false,
-    SKIP_LEVEL_RESTRICTIONS: false,
-    FAST_FORWARD_MODE: false
+// ========== PLAYER DATA ==========
+export const PLAYER_CONFIG = {
+    MAX_NAME_LENGTH: 20,
+    MAX_HIGH_SCORES: 10
 };

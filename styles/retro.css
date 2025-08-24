@@ -1,0 +1,246 @@
+/**
+ * RETRO.CSS - Retro Color Theme
+ * Additional retro styling and color variations
+ */
+
+/* ========== RETRO ENHANCEMENTS ========== */
+
+/* Enhanced glow effects */
+#playerSection h1 {
+    text-shadow: 
+        0 0 5px #00ffff,
+        0 0 10px #00ffff,
+        0 0 20px #00ffff,
+        0 0 40px #00ffff;
+}
+
+/* Retro scan lines effect */
+#gameContainer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 255, 0, 0.03) 2px,
+        rgba(0, 255, 0, 0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+}
+
+/* Enhanced ball glow */
+#ball {
+    background: radial-gradient(circle, #ffffff, #00ffff, #0066cc);
+    box-shadow: 
+        0 0 10px #00ffff,
+        0 0 20px #00ffff,
+        0 0 30px #00ffff;
+    animation: ballPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes ballPulse {
+    0% { 
+        box-shadow: 
+            0 0 10px #00ffff,
+            0 0 20px #00ffff,
+            0 0 30px #00ffff;
+    }
+    100% { 
+        box-shadow: 
+            0 0 15px #00ffff,
+            0 0 25px #00ffff,
+            0 0 35px #00ffff;
+    }
+}
+
+/* Enhanced paddle glow */
+#paddle {
+    background: linear-gradient(180deg, #00ff00, #00cc00, #00aa00);
+    box-shadow: 
+        0 0 15px rgba(0, 255, 0, 0.6),
+        inset 0 2px 8px rgba(255, 255, 255, 0.3);
+    border: 2px solid #00ff00;
+}
+
+/* Enhanced tile glows */
+.tile-weak {
+    background: linear-gradient(145deg, #87CEEB, #5F9EA0);
+    box-shadow: 
+        inset 0 2px 4px rgba(255, 255, 255, 0.4),
+        0 0 8px rgba(135, 206, 235, 0.4);
+}
+
+.tile-normal {
+    background: linear-gradient(145deg, #FF8C00, #FF6347);
+    box-shadow: 
+        inset 0 2px 4px rgba(255, 255, 255, 0.4),
+        0 0 8px rgba(255, 140, 0, 0.4);
+}
+
+.tile-strong {
+    background: linear-gradient(145deg, #DC143C, #B22222);
+    box-shadow: 
+        inset 0 2px 4px rgba(255, 255, 255, 0.4),
+        0 0 10px rgba(220, 20, 60, 0.5);
+}
+
+/* Retro HUD styling */
+#hud {
+    background: 
+        linear-gradient(180deg, rgba(0, 20, 40, 0.95), rgba(0, 10, 20, 0.9)),
+        repeating-linear-gradient(
+            90deg,
+            transparent,
+            transparent 1px,
+            rgba(0, 255, 255, 0.1) 1px,
+            rgba(0, 255, 255, 0.1) 2px
+        );
+    border-bottom: 2px solid #00ffff;
+    box-shadow: 0 2px 15px rgba(0, 255, 255, 0.3);
+}
+
+/* Enhanced text glows in HUD */
+#score, #lives, #level {
+    font-weight: bold;
+    text-shadow: 
+        0 0 3px currentColor,
+        0 0 6px currentColor,
+        0 0 12px currentColor;
+}
+
+/* Retro button styling */
+button {
+    position: relative;
+    overflow: hidden;
+}
+
+button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent
+    );
+    transition: left 0.5s ease;
+}
+
+button:hover::before {
+    left: 100%;
+}
+
+/* Retro message styling */
+#gameMessages h2 {
+    text-shadow: 
+        0 0 5px #00ffff,
+        0 0 10px #00ffff,
+        0 0 20px #00ffff;
+    animation: titleGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes titleGlow {
+    0% { 
+        text-shadow: 
+            0 0 5px #00ffff,
+            0 0 10px #00ffff,
+            0 0 20px #00ffff;
+    }
+    100% { 
+        text-shadow: 
+            0 0 8px #00ffff,
+            0 0 15px #00ffff,
+            0 0 30px #00ffff;
+    }
+}
+
+/* Game container retro border */
+#gameContainer {
+    border: 3px solid #00ffff;
+    box-shadow: 
+        0 0 30px rgba(0, 255, 255, 0.3),
+        inset 0 0 30px rgba(0, 255, 255, 0.1);
+}
+
+/* Player section retro styling */
+#playerSection {
+    background: 
+        radial-gradient(circle at center, rgba(0, 50, 100, 0.8), rgba(0, 20, 40, 0.9)),
+        linear-gradient(45deg, transparent 25%, rgba(0, 255, 255, 0.05) 25%, rgba(0, 255, 255, 0.05) 50%, transparent 50%);
+    border: 2px solid #00ffff;
+    box-shadow: 
+        0 0 30px rgba(0, 255, 255, 0.4),
+        inset 0 0 30px rgba(0, 255, 255, 0.1);
+}
+
+/* Retro input styling */
+#playerInput input {
+    background: rgba(0, 20, 40, 0.8);
+    border: 2px solid #00aacc;
+    text-shadow: 0 0 5px #00ffff;
+}
+
+#playerInput input:focus {
+    border-color: #00ffff;
+    box-shadow: 
+        0 0 10px rgba(0, 255, 255, 0.5),
+        inset 0 0 10px rgba(0, 255, 255, 0.1);
+}
+
+/* FPS counter retro styling */
+#fps {
+    background: rgba(0, 20, 0, 0.8);
+    border: 1px solid #00ff00;
+    color: #00ff00;
+    text-shadow: 0 0 5px #00ff00;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+}
+
+/* Retro color variations for lives */
+#lives[style*="color: rgb(255, 68, 68)"] {
+    /* Red - critical */
+    text-shadow: 
+        0 0 3px #ff0000,
+        0 0 6px #ff0000,
+        0 0 12px #ff0000;
+    animation: criticalPulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes criticalPulse {
+    0% { opacity: 0.8; }
+    100% { opacity: 1; }
+}
+
+/* High score display retro enhancement */
+.high-score-display {
+    background: 
+        radial-gradient(circle at center, rgba(255, 255, 0, 0.1), rgba(0, 0, 0, 0.8)),
+        linear-gradient(45deg, transparent 25%, rgba(255, 255, 0, 0.05) 25%, rgba(255, 255, 0, 0.05) 50%, transparent 50%);
+    border: 1px solid #ffff00;
+    box-shadow: 0 0 15px rgba(255, 255, 0, 0.3);
+}
+
+.high-score-points {
+    text-shadow: 
+        0 0 3px #00ff00,
+        0 0 6px #00ff00,
+        0 0 12px #00ff00;
+}
+
+/* Subtle retro grid background for game area */
+#gameArea {
+    background: 
+        linear-gradient(180deg, #001133, #000022),
+        radial-gradient(circle at 25% 25%, rgba(0, 255, 255, 0.02) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(0, 255, 0, 0.02) 0%, transparent 50%);
+}

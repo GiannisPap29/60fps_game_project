@@ -1,608 +1,353 @@
-// PHYSICS AND COLLISION DETECTION
-// Enhanced with tile system integration and behaviors
+/**
+ * PHYSICS.JS - Physics and Collision System
+ * Handles ball physics, paddle movement, and collision detection
+ */
 
-import { gameState, levelSystemData, performanceData, updateLevelStats } from './gameState.js';
-import { STEP } from './gameState.js';
 import { 
     GAME_WIDTH, 
     GAME_HEIGHT, 
-    HUD_HEIGHT, 
+    HUD_HEIGHT,
     BALL_MIN_SPEED,
-    POINTS_PER_BRICK,
-    BRICK_FADE_DURATION,
-    KEYS,
-    TILE_TYPES
+    BALL_MAX_SPEED,
+    KEYS 
 } from './constants.js';
 
-// NEW: Import tile system
-import { handleTileHit, updateMovingTiles } from './tiles/tileTypes.js';
-import { globalEffectManager } from './tiles/tileEffects.js';
+import { gameState, elements, loseLife } from './gameState.js';
+import { checkTileCollisions, hitTile } from './tiles.js';
 
-// ENHANCED COLLISION DETECTION - TILE SYSTEM INTEGRATION
-export function checkBrickCollisions() {
+// ========== BALL PHYSICS ==========
+export function updateBallPhysics(deltaTime) {
     const ball = gameState.ball;
-    const ballNextX = ball.x + ball.vx * (STEP / 1000);
-    const ballNextY = ball.y + ball.vy * (STEP / 1000);
     
-    let collisionDetected = false;
-    let scoreChanged = false;
-    
-    for (let i = 0; i < gameState.bricks.length; i++) {
-        const brick = gameState.bricks[i];
-        if (!brick.alive || gameState.destroyingBricks.has(brick)) continue;
-        
-        // Check if ball will intersect brick in next frame
-        if (ballNextX + ball.radius >= brick.x && 
-            ballNextX - ball.radius <= brick.x + brick.width &&
-            ballNextY + ball.radius >= brick.y && 
-            ballNextY - ball.radius <= brick.y + brick.height) {
-            
-            collisionDetected = true;
-            
-            // Try tile-based collision first
-            const tileCollisionResult = handleTileBrickCollision(brick, ball);
-            
-            if (tileCollisionResult.handled) {
-                // Tile system handled the collision
-                scoreChanged = tileCollisionResult.scoreChanged || scoreChanged;
-            } else {
-                // Fallback to legacy collision handling
-                const legacyResult = handleLegacyBrickCollision(brick, ball);
-                scoreChanged = legacyResult.scoreChanged || scoreChanged;
-            }
-            
-            // Only process one collision per frame for performance
-            break;
-        }
+    // If ball is stuck to paddle, move with paddle
+    if (ball.stuck) {
+        ball.x = gameState.paddle.x + (gameState.paddle.width / 2);
+        ball.y = gameState.paddle.y - ball.radius - 5;
+        return;
     }
     
-    return scoreChanged;
+    // Update ball position based on velocity
+    ball.x += ball.vx * deltaTime;
+    ball.y += ball.vy * deltaTime;
+    
+    // Ensure ball speed stays within limits
+    enforceSpeedLimits();
 }
 
-/**
- * NEW: Handle tile-based brick collision
- */
-function handleTileBrickCollision(brick, ball) {
-    // Check if this brick has tile behavior
-    if (!brick.behavior && brick.type !== undefined) {
-        // This is a tile-based brick, but behavior might not be attached
-        // Try to get level manager to handle it
-        const levelManager = levelSystemData.levelManager;
-        
-        if (levelManager) {
-            try {
-                const hitResult = levelManager.handleBrickHit(brick);
-                
-                if (hitResult) {
-                    // Collision was handled by tile system
-                    handleBallReflection(brick, ball);
-                    return {
-                        handled: true,
-                        scoreChanged: true
-                    };
-                }
-            } catch (error) {
-                console.warn('⚠️ Tile collision handling failed:', error);
-                // Fall through to legacy handling
-            }
-        }
-    } else if (brick.behavior) {
-        // Direct tile behavior handling
-        const hitResult = handleTileHit(brick, gameState);
-        
-        if (hitResult) {
-            // Handle ball reflection
-            handleBallReflection(brick, ball);
-            
-            // Process tile-specific results
-            processTileHitResult(brick, hitResult);
-            
-            return {
-                handled: true,
-                scoreChanged: hitResult.destroyed || false
-            };
-        }
-    }
-    
-    return { handled: false, scoreChanged: false };
-}
-
-/**
- * NEW: Process tile hit result and effects
- */
-function processTileHitResult(brick, hitResult) {
-    if (hitResult.destroyed) {
-        // Update statistics
-        updateLevelStats({
-            bricksDestroyed: 1,
-            explosiveKills: hitResult.explosiveKills || 0
-        });
-        
-        // Update game score with multiplier
-        const scoreGained = (hitResult.points || 0) * (gameState.currentScoreMultiplier || 1);
-        gameState.score += scoreGained;
-        performanceData.scoreChanged = true;
-        
-        // Handle visual effects
-        if (hitResult.effects && globalEffectManager) {
-            hitResult.effects.forEach(effectType => {
-                globalEffectManager.applyEffect(
-                    brick.element, 
-                    effectType, 
-                    { 
-                        theme: gameState.currentTheme,
-                        particleCount: getParticleCountForTile(brick.type)
-                    }
-                );
-            });
-        }
-        
-        // Handle powerup drops
-        if (hitResult.powerupDrop) {
-            createPowerupDrop(hitResult.powerupDrop);
-            updateLevelStats({ powerupsCollected: 1 });
-        }
-        
-        // Handle chain reactions (explosions)
-        if (hitResult.chainDestructions && hitResult.chainDestructions.length > 0) {
-            handleChainDestructions(hitResult.chainDestructions);
-        }
-        
-        console.log(`💥 Tile destroyed: Type ${brick.type}, Points: +${hitResult.points || 0}`);
-    } else if (hitResult.newCssClass) {
-        // Update brick appearance for damage states
-        updateBrickDamageAppearance(brick, hitResult.newCssClass);
-    }
-}
-
-/**
- * NEW: Handle chain destructions from explosions
- */
-function handleChainDestructions(chainBricks) {
-    let totalChainScore = 0;
-    let explosiveKills = 0;
-    
-    chainBricks.forEach(chainBrick => {
-        if (chainBrick.alive) {
-            // Recursively handle chain brick destruction
-            const chainResult = handleTileHit(chainBrick, gameState);
-            
-            if (chainResult && chainResult.destroyed) {
-                totalChainScore += chainResult.points || 0;
-                explosiveKills++;
-                
-                // Visual effect for chain destruction
-                if (globalEffectManager) {
-                    globalEffectManager.applyEffect(
-                        chainBrick.element,
-                        'explosion_burst',
-                        { theme: gameState.currentTheme, intensity: 0.7 }
-                    );
-                }
-            }
-        }
-    });
-    
-    // Update statistics and score
-    if (totalChainScore > 0) {
-        const chainScoreWithMultiplier = totalChainScore * (gameState.currentScoreMultiplier || 1);
-        gameState.score += chainScoreWithMultiplier;
-        performanceData.scoreChanged = true;
-        
-        updateLevelStats({
-            bricksDestroyed: explosiveKills,
-            explosiveKills: explosiveKills
-        });
-        
-        console.log(`💥 Chain reaction: ${explosiveKills} bricks, +${chainScoreWithMultiplier} points`);
-    }
-}
-
-/**
- * NEW: Update brick damage appearance
- */
-function updateBrickDamageAppearance(brick, newCssClass) {
-    if (brick.element) {
-        // Remove old damage classes
-        brick.element.className = brick.element.className
-            .replace(/\b\w+-damaged\d?\b/g, '')
-            .trim();
-        
-        // Add new damage class
-        brick.element.classList.add(newCssClass);
-        
-        // Add hit flash effect
-        if (globalEffectManager) {
-            globalEffectManager.applyEffect(
-                brick.element,
-                'hit_flash',
-                { theme: gameState.currentTheme }
-            );
-        }
-    }
-}
-
-/**
- * NEW: Get particle count based on tile type
- */
-function getParticleCountForTile(tileType) {
-    switch (tileType) {
-        case TILE_TYPES.EXPLOSIVE: return 12;
-        case TILE_TYPES.METAL: return 8;
-        case TILE_TYPES.POWERUP: return 10;
-        case TILE_TYPES.STRONG: return 6;
-        default: return 4;
-    }
-}
-
-/**
- * NEW: Create powerup drop visual
- */
-function createPowerupDrop(powerupData) {
-    const powerupElement = document.createElement('div');
-    powerupElement.className = 'powerup-drop';
-    powerupElement.style.cssText = `
-        position: absolute;
-        width: 20px;
-        height: 20px;
-        background: radial-gradient(circle, #FFD700, #FFA500);
-        border-radius: 50%;
-        transform: translate3d(${powerupData.x - 10}px, ${powerupData.y}px, 0);
-        animation: powerupDrop 3s ease-out forwards;
-        pointer-events: none;
-        z-index: 100;
-        will-change: transform, opacity;
-    `;
-    
-    // Add powerup type indicator
-    powerupElement.setAttribute('data-powerup-type', powerupData.type);
-    
-    gameState.elements?.gameContainer?.appendChild(powerupElement);
-    
-    // Animate powerup drop
-    setTimeout(() => {
-        if (powerupElement.parentNode) {
-            powerupElement.style.transform = `translate3d(${powerupData.x - 10}px, ${GAME_HEIGHT}px, 0)`;
-            powerupElement.style.opacity = '0';
-        }
-    }, 100);
-    
-    // Remove after animation
-    setTimeout(() => {
-        if (powerupElement.parentNode) {
-            powerupElement.parentNode.removeChild(powerupElement);
-        }
-    }, 3000);
-    
-    console.log(`💎 Powerup created: ${powerupData.type} at (${powerupData.x}, ${powerupData.y})`);
-}
-
-/**
- * ENHANCED: Handle ball reflection with better physics
- */
-function handleBallReflection(brick, ball) {
-    // Determine collision side based on ball's previous position
-    const fromLeft = ball.x + ball.radius <= brick.x;
-    const fromRight = ball.x - ball.radius >= brick.x + brick.width;
-    const fromTop = ball.y + ball.radius <= brick.y;
-    const fromBottom = ball.y - ball.radius >= brick.y + brick.height;
-    
-    // More accurate collision response
-    if (fromLeft || fromRight) {
-        ball.vx = -ball.vx;
-        // Add slight randomness to prevent endless bouncing
-        ball.vy += (Math.random() - 0.5) * 50;
-    } else if (fromTop || fromBottom) {
-        ball.vy = -ball.vy;
-        // Add slight randomness to prevent endless bouncing
-        ball.vx += (Math.random() - 0.5) * 50;
-    } else {
-        // Corner collision - reverse both with slight angle change
-        ball.vx = -ball.vx + (Math.random() - 0.5) * 100;
-        ball.vy = -ball.vy + (Math.random() - 0.5) * 100;
-    }
-    
-    // Ensure minimum speed
-    const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
-    if (speed < BALL_MIN_SPEED) {
-        const scale = BALL_MIN_SPEED / speed;
-        ball.vx *= scale;
-        ball.vy *= scale;
-    }
-}
-
-/**
- * LEGACY: Original brick collision handling (preserved as fallback)
- */
-function handleLegacyBrickCollision(brick, ball) {
-    // Determine collision side based on ball's previous position
-    const fromLeft = ball.x + ball.radius <= brick.x;
-    const fromRight = ball.x - ball.radius >= brick.x + brick.width;
-    const fromTop = ball.y + ball.radius <= brick.y;
-    const fromBottom = ball.y - ball.radius >= brick.y + brick.height;
-    
-    // Reflect ball velocity based on collision side
-    if (fromLeft || fromRight) {
-        ball.vx = -ball.vx;
-    } else if (fromTop || fromBottom) {
-        ball.vy = -ball.vy;
-    } else {
-        // Corner collision - reverse both
-        ball.vx = -ball.vx;
-        ball.vy = -ball.vy;
-    }
-    
-    // ORIGINAL: Simple brick destruction with fade
-    brick.alive = false;
-    gameState.destroyingBricks.add(brick);
-    brick.element.classList.add('destroying');
-    
-    // Remove after fade completes
-    setTimeout(() => {
-        if (brick.element && brick.element.parentNode) {
-            brick.element.parentNode.removeChild(brick.element);
-        }
-        gameState.destroyingBricks.delete(brick);
-    }, BRICK_FADE_DURATION);
-    
-    // Original scoring
-    gameState.score += (gameState.level * POINTS_PER_BRICK);
-    performanceData.scoreChanged = true;
-    
-    return { scoreChanged: true };
-}
-
-// CHECK PADDLE COLLISION (Enhanced)
-export function checkPaddleCollision() {
+function enforceSpeedLimits() {
     const ball = gameState.ball;
+    const currentSpeed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+    
+    if (currentSpeed < BALL_MIN_SPEED) {
+        // Ball too slow - speed it up
+        const speedMultiplier = BALL_MIN_SPEED / currentSpeed;
+        ball.vx *= speedMultiplier;
+        ball.vy *= speedMultiplier;
+        console.log(`⚡ Ball speed increased to minimum: ${BALL_MIN_SPEED}`);
+    } else if (currentSpeed > BALL_MAX_SPEED) {
+        // Ball too fast - slow it down
+        const speedMultiplier = BALL_MAX_SPEED / currentSpeed;
+        ball.vx *= speedMultiplier;
+        ball.vy *= speedMultiplier;
+        console.log(`🛑 Ball speed capped at maximum: ${BALL_MAX_SPEED}`);
+    }
+}
+
+export function launchBall() {
+    const ball = gameState.ball;
+    
+    if (ball.stuck) {
+        // Launch ball at an angle
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.5; // Roughly upward with some variation
+        const speed = 400; // Initial launch speed
+        
+        ball.vx = Math.cos(angle) * speed;
+        ball.vy = Math.sin(angle) * speed;
+        ball.stuck = false;
+        
+        console.log(`🚀 Ball launched at angle ${(angle * 180 / Math.PI).toFixed(1)}°`);
+    }
+}
+
+// ========== PADDLE PHYSICS ==========
+export function updatePaddlePhysics(deltaTime) {
     const paddle = gameState.paddle;
+    let moved = false;
     
-    if (ball.y + ball.radius >= paddle.y &&
-        ball.y - ball.radius <= paddle.y + paddle.height &&
-        ball.x >= paddle.x &&
-        ball.x <= paddle.x + paddle.width) {
-        
-        ball.vy = -Math.abs(ball.vy);
-        
-        // Enhanced paddle physics - Add spin based on where ball hits paddle
-        const hitOffset = (ball.x - paddle.x - paddle.width / 2) / (paddle.width / 2);
-        const maxSpinEffect = 300;
-        ball.vx = hitOffset * maxSpinEffect + ball.vx * 0.3;
-        
-        // Ensure minimum speed
-        const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
-        if (speed < BALL_MIN_SPEED) {
-            const scale = BALL_MIN_SPEED / speed;
-            ball.vx *= scale;
-            ball.vy *= scale;
-        }
-        
-        // Add paddle hit effect
-        if (globalEffectManager) {
-            const paddleElement = gameState.elements?.paddle;
-            if (paddleElement) {
-                globalEffectManager.applyEffect(
-                    paddleElement,
-                    'hit_flash',
-                    { theme: gameState.currentTheme, intensity: 0.5 }
-                );
-            }
-        }
-        
-        return true;
+    // Handle input
+    if (gameState.keys.has(KEYS.LEFT) || gameState.keys.has(KEYS.A)) {
+        paddle.x -= paddle.speed * deltaTime;
+        moved = true;
     }
-    return false;
+    
+    if (gameState.keys.has(KEYS.RIGHT) || gameState.keys.has(KEYS.D)) {
+        paddle.x += paddle.speed * deltaTime;
+        moved = true;
+    }
+    
+    // Keep paddle within screen bounds
+    if (paddle.x < 0) {
+        paddle.x = 0;
+    } else if (paddle.x > GAME_WIDTH - paddle.width) {
+        paddle.x = GAME_WIDTH - paddle.width;
+    }
+    
+    // If ball is stuck to paddle and paddle moved, update ball position
+    if (moved && gameState.ball.stuck) {
+        gameState.ball.x = paddle.x + (paddle.width / 2);
+    }
 }
 
-// CHECK WALL COLLISIONS (Enhanced)
-export function checkWallCollisions() {
-    const ball = gameState.ball;
-    let ballLost = false;
+// ========== COLLISION DETECTION ==========
+export function checkAllCollisions() {
+    if (gameState.ball.stuck) return;
     
-    // Side walls with enhanced physics
+    const ball = gameState.ball;
+    let collisionOccurred = false;
+    
+    // Check wall collisions first
+    if (checkWallCollisions()) {
+        collisionOccurred = true;
+    }
+    
+    // Check paddle collision
+    if (checkPaddleCollision()) {
+        collisionOccurred = true;
+    }
+    
+    // Check tile collisions
+    if (checkTileCollisions()) {
+        collisionOccurred = true;
+    }
+    
+    return collisionOccurred;
+}
+
+function checkWallCollisions() {
+    const ball = gameState.ball;
+    let collision = false;
+    
+    // Left wall
     if (ball.x - ball.radius <= 0) {
-        ball.vx = Math.abs(ball.vx); // Ensure ball goes right
         ball.x = ball.radius;
-        
-        // Add wall hit effect
-        triggerWallHitEffect('left');
-        
-    } else if (ball.x + ball.radius >= GAME_WIDTH) {
-        ball.vx = -Math.abs(ball.vx); // Ensure ball goes left
+        ball.vx = Math.abs(ball.vx); // Ensure ball moves right
+        collision = true;
+        console.log('🏀 Ball hit left wall');
+    }
+    
+    // Right wall
+    if (ball.x + ball.radius >= GAME_WIDTH) {
         ball.x = GAME_WIDTH - ball.radius;
-        
-        // Add wall hit effect
-        triggerWallHitEffect('right');
+        ball.vx = -Math.abs(ball.vx); // Ensure ball moves left
+        collision = true;
+        console.log('🏀 Ball hit right wall');
     }
     
     // Top wall
     if (ball.y - ball.radius <= HUD_HEIGHT) {
-        ball.vy = Math.abs(ball.vy); // Ensure ball goes down
         ball.y = HUD_HEIGHT + ball.radius;
+        ball.vy = Math.abs(ball.vy); // Ensure ball moves down
+        collision = true;
+        console.log('🏀 Ball hit top wall');
+    }
+    
+    // Bottom wall (ball lost)
+    if (ball.y - ball.radius > GAME_HEIGHT) {
+        console.log('💔 Ball lost - hit bottom wall');
+        handleBallLost();
+        return true;
+    }
+    
+    return collision;
+}
+
+function checkPaddleCollision() {
+    const ball = gameState.ball;
+    const paddle = gameState.paddle;
+    
+    // Simple AABB collision check
+    if (ball.x + ball.radius >= paddle.x && 
+        ball.x - ball.radius <= paddle.x + paddle.width &&
+        ball.y + ball.radius >= paddle.y &&
+        ball.y - ball.radius <= paddle.y + paddle.height) {
         
-        // Add wall hit effect
-        triggerWallHitEffect('top');
-    }
-    
-    // Bottom - ball lost
-    if (ball.y > GAME_HEIGHT) {
-        ballLost = true;
+        // Ball is hitting paddle
+        ball.y = paddle.y - ball.radius; // Place ball just above paddle
         
-        // Update statistics
-        updateLevelStats({ livesLost: 1 });
+        // Calculate hit position on paddle (-1 to 1, where 0 is center)
+        const hitPos = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
         
-        // Trigger ball lost effect
-        triggerBallLostEffect();
+        // Apply spin based on hit position
+        const maxSpin = 200; // Maximum horizontal velocity from spin
+        ball.vx = hitPos * maxSpin + ball.vx * 0.3; // Mix current velocity with new spin
+        ball.vy = -Math.abs(ball.vy); // Ensure ball goes upward
+        
+        // Add slight randomization to prevent repetitive patterns
+        ball.vx += (Math.random() - 0.5) * 50;
+        
+        console.log(`🏓 Ball hit paddle at position ${hitPos.toFixed(2)} (spin applied)`);
+        return true;
     }
     
-    return ballLost;
+    return false;
 }
 
-/**
- * NEW: Trigger wall hit effects
- */
-function triggerWallHitEffect(wall) {
-    if (globalEffectManager) {
-        const gameContainer = gameState.elements?.gameContainer;
-        if (gameContainer) {
-            globalEffectManager.applyEffect(
-                gameContainer,
-                'screen_shake',
-                { intensity: 0.3, wall: wall }
-            );
+function checkTileCollisions() {
+    const ball = gameState.ball;
+    const hitTiles = checkTileCollisions(ball.x, ball.y, ball.radius);
+    
+    if (hitTiles.length === 0) return false;
+    
+    // Handle collision with first tile hit
+    const tile = hitTiles[0];
+    const hitResult = hitTile(tile);
+    
+    if (hitResult.destroyed) {
+        console.log(`💥 Tile destroyed! +${hitResult.points} points`);
+    }
+    
+    // Calculate bounce direction based on which side of tile was hit
+    reflectBallFromTile(ball, tile);
+    
+    return true;
+}
+
+function reflectBallFromTile(ball, tile) {
+    // Calculate which side of the tile the ball hit
+    const ballCenterX = ball.x;
+    const ballCenterY = ball.y;
+    
+    const tileLeft = tile.x;
+    const tileRight = tile.x + tile.width;
+    const tileTop = tile.y;
+    const tileBottom = tile.y + tile.height;
+    
+    // Determine collision side based on ball's previous position
+    const fromLeft = ballCenterX < tileLeft;
+    const fromRight = ballCenterX > tileRight;
+    const fromTop = ballCenterY < tileTop;
+    const fromBottom = ballCenterY > tileBottom;
+    
+    // Calculate overlap distances
+    const overlapLeft = (ball.x + ball.radius) - tileLeft;
+    const overlapRight = tileRight - (ball.x - ball.radius);
+    const overlapTop = (ball.y + ball.radius) - tileTop;
+    const overlapBottom = tileBottom - (ball.y - ball.radius);
+    
+    // Find minimum overlap to determine collision side
+    const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+    
+    if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+        // Horizontal collision
+        ball.vx = -ball.vx;
+        
+        // Move ball out of tile
+        if (minOverlap === overlapLeft) {
+            ball.x = tileLeft - ball.radius - 1;
+        } else {
+            ball.x = tileRight + ball.radius + 1;
+        }
+        
+        console.log('🏀 Horizontal bounce');
+    } else {
+        // Vertical collision
+        ball.vy = -ball.vy;
+        
+        // Move ball out of tile
+        if (minOverlap === overlapTop) {
+            ball.y = tileTop - ball.radius - 1;
+        } else {
+            ball.y = tileBottom + ball.radius + 1;
+        }
+        
+        console.log('🏀 Vertical bounce');
+    }
+    
+    // Add slight randomization to prevent endless loops
+    ball.vx += (Math.random() - 0.5) * 30;
+    ball.vy += (Math.random() - 0.5) * 30;
+}
+
+// ========== BALL MANAGEMENT ==========
+function handleBallLost() {
+    console.log('💔 Ball lost!');
+    
+    // Lose a life
+    const stillAlive = loseLife();
+    
+    if (stillAlive) {
+        // Reset ball to paddle
+        resetBallToStart();
+        console.log(`💔 Lives remaining: ${gameState.lives}`);
+    } else {
+        console.log('💀 Game Over - No lives remaining');
+        // Game over is handled by loseLife() function
+    }
+}
+
+export function resetBallToStart() {
+    const ball = gameState.ball;
+    const paddle = gameState.paddle;
+    
+    // Place ball above paddle center
+    ball.x = paddle.x + (paddle.width / 2);
+    ball.y = paddle.y - ball.radius - 5;
+    ball.stuck = true;
+    
+    // Reset velocity
+    ball.vx = 0;
+    ball.vy = 0;
+    
+    console.log('🔄 Ball reset to start position');
+}
+
+// ========== INPUT HANDLING ==========
+export function handlePhysicsInput() {
+    // Launch ball with spacebar
+    if (gameState.keys.has(KEYS.SPACE)) {
+        if (gameState.ball.stuck) {
+            launchBall();
         }
     }
 }
 
-/**
- * NEW: Trigger ball lost effects
- */
-function triggerBallLostEffect() {
-    if (globalEffectManager) {
-        const gameContainer = gameState.elements?.gameContainer;
-        if (gameContainer) {
-            globalEffectManager.applyEffect(
-                gameContainer,
-                'screen_shake',
-                { intensity: 1.0, type: 'ball_lost' }
-            );
-        }
+// ========== PHYSICS UTILITIES ==========
+export function getBallSpeed() {
+    const ball = gameState.ball;
+    return Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+}
+
+export function setPaddlePosition(x) {
+    gameState.paddle.x = Math.max(0, Math.min(x, GAME_WIDTH - gameState.paddle.width));
+    
+    // Move ball if it's stuck to paddle
+    if (gameState.ball.stuck) {
+        gameState.ball.x = gameState.paddle.x + (gameState.paddle.width / 2);
     }
 }
 
-// UPDATE BALL PHYSICS (Enhanced)
-export function updateBallPhysics(dtSeconds) {
-    gameState.ball.x += gameState.ball.vx * dtSeconds;
-    gameState.ball.y += gameState.ball.vy * dtSeconds;
-    
-    // Apply world-specific physics effects if available
-    applyWorldPhysicsEffects(dtSeconds);
+export function getBallAngle() {
+    const ball = gameState.ball;
+    return Math.atan2(ball.vy, ball.vx);
 }
 
-/**
- * NEW: Apply world-specific physics effects
- */
-function applyWorldPhysicsEffects(dtSeconds) {
-    switch (gameState.currentWorld) {
-        case 'ocean':
-            // Water resistance - slight speed reduction
-            const waterResistance = 0.998;
-            gameState.ball.vx *= waterResistance;
-            gameState.ball.vy *= waterResistance;
-            break;
-            
-        case 'space':
-            // Zero gravity zones - add slight upward drift
-            if (Math.random() < 0.01) { // 1% chance per frame
-                gameState.ball.vy -= 10;
-            }
-            break;
-            
-        case 'industrial':
-            // Steam jets - random velocity changes
-            if (Math.random() < 0.005) { // 0.5% chance per frame
-                gameState.ball.vx += (Math.random() - 0.5) * 100;
-                gameState.ball.vy += (Math.random() - 0.5) * 100;
-            }
-            break;
-    }
-}
-
-// UPDATE PADDLE PHYSICS (Enhanced)
-export function updatePaddlePhysics(dtSeconds) {
-    let paddleMoved = false;
-    
-    if (gameState.keys.has(KEYS.ARROW_LEFT) || gameState.keys.has(KEYS.KEY_A)) {
-        gameState.paddle.x -= gameState.paddle.speed * dtSeconds;
-        paddleMoved = true;
-    }
-    if (gameState.keys.has(KEYS.ARROW_RIGHT) || gameState.keys.has(KEYS.KEY_D)) {
-        gameState.paddle.x += gameState.paddle.speed * dtSeconds;
-        paddleMoved = true;
-    }
-    
-    // Boundary checking
-    if (gameState.paddle.x < 0) {
-        gameState.paddle.x = 0;
-    } else if (gameState.paddle.x > GAME_WIDTH - gameState.paddle.width) {
-        gameState.paddle.x = GAME_WIDTH - gameState.paddle.width;
-    }
-    
-    // Add movement trail effect
-    if (paddleMoved && globalEffectManager) {
-        const paddleElement = gameState.elements?.paddle;
-        if (paddleElement && Math.random() < 0.3) { // 30% chance for trail
-            globalEffectManager.applyEffect(
-                paddleElement,
-                'energy_pulse',
-                { theme: gameState.currentTheme, intensity: 0.3 }
-            );
-        }
-    }
-}
-
-/**
- * NEW: Update tile-based physics systems
- */
-export function updateTilePhysics(deltaTime) {
-    const startTime = performance.now();
-    
-    // Update moving tiles
-    updateMovingTiles(gameState, deltaTime);
-    
-    // Update other tile behaviors if needed
-    updateRegeneratingTiles(deltaTime);
-    
-    // Track performance
-    const physicsTime = performance.now() - startTime;
-    performanceData.collisionTime = physicsTime;
-}
-
-/**
- * NEW: Update regenerating tiles
- */
-function updateRegeneratingTiles(deltaTime) {
-    // This would handle tiles that regenerate over time
-    // Implementation depends on tile behavior system
-    gameState.bricks.forEach(brick => {
-        if (brick.type === TILE_TYPES.REGENERATING && !brick.alive && brick.regenerateTime) {
-            brick.regenerateTime -= deltaTime;
-            
-            if (brick.regenerateTime <= 0) {
-                // Regenerate brick
-                brick.alive = true;
-                brick.health = brick.maxHealth;
-                
-                if (brick.element) {
-                    brick.element.classList.remove('destroying', 'destroyed');
-                    brick.element.classList.add('regenerating-back');
-                    
-                    // Add regeneration effect
-                    if (globalEffectManager) {
-                        globalEffectManager.applyEffect(
-                            brick.element,
-                            'regenerating_back',
-                            { theme: gameState.currentTheme }
-                        );
-                    }
-                }
-                
-                console.log(`♻️ Brick regenerated at (${brick.x}, ${brick.y})`);
-            }
-        }
-    });
-}
-
-/**
- * NEW: Get physics performance stats
- */
-export function getPhysicsStats() {
+// ========== DEBUG FUNCTIONS ==========
+export function getPhysicsDebugInfo() {
     return {
-        collisionTime: performanceData.collisionTime,
-        activeBricks: gameState.bricks.filter(b => b.alive).length,
-        movingTiles: gameState.bricks.filter(b => b.type === TILE_TYPES.MOVING && b.alive).length,
-        regeneratingTiles: gameState.bricks.filter(b => b.type === TILE_TYPES.REGENERATING).length,
-        ballSpeed: Math.sqrt(gameState.ball.vx * gameState.ball.vx + gameState.ball.vy * gameState.ball.vy).toFixed(0),
-        worldEffectsActive: gameState.currentWorld !== 'ancient'
+        ballPosition: { x: gameState.ball.x, y: gameState.ball.y },
+        ballVelocity: { vx: gameState.ball.vx, vy: gameState.ball.vy },
+        ballSpeed: getBallSpeed(),
+        ballAngle: getBallAngle() * 180 / Math.PI, // Convert to degrees
+        ballStuck: gameState.ball.stuck,
+        paddlePosition: { x: gameState.paddle.x, y: gameState.paddle.y },
+        activeKeys: Array.from(gameState.keys)
     };
 }
+
+// ========== PHYSICS CONSTANTS ==========
+export const PHYSICS_INFO = {
+    ballMinSpeed: BALL_MIN_SPEED,
+    ballMaxSpeed: BALL_MAX_SPEED,
+    paddleSpeed: gameState.paddle.speed,
+    ballRadius: gameState.ball.radius
+};

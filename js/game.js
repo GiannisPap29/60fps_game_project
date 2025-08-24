@@ -1,702 +1,418 @@
 /**
- * MAIN GAME LOOP AND INITIALIZATION
- * Complete integration with tile system, level management, and campaign progression
+ * GAME.JS - Main Game Loop and Initialization
+ * The heart of our Arkanoid remake - coordinates all systems
  */
+
+import { 
+    FRAME_TIME, 
+    KEYS, 
+    GAME_STATES,
+    INITIAL_LIVES
+} from './constants.js';
 
 import { 
     gameState, 
     elements, 
-    performanceData, 
-    tileSystemData,
-    levelSystemData,
-    initElements,
+    initElements, 
     resetGameState,
-    saveGameState,
-    loadGameState,
-    updatePerformanceMetrics
+    pauseGame,
+    resumeGame,
+    returnToMenu,
+    nextLevel
 } from './gameState.js';
 
+import { initPlayer, handleGameEnd } from './player.js';
+import { startLevel, checkLevelComplete, preloadLevels } from './levels.js';
 import { 
-    GAME_WIDTH, 
-    GAME_HEIGHT, 
-    INITIAL_LIVES,
-    INITIAL_BRICK_ROWS,
-    BALL_INITIAL_SPEED_X,
-    BALL_INITIAL_SPEED_Y,
-    PADDLE_WIDTH,
-    LEVEL_SPEED_MULTIPLIER,
-    POINTS_PER_BRICK,
-    MAX_BRICK_ROWS,
-    MESSAGE_FADE_DURATION,
-    KEYS,
-    STEP,
-    MAX_FRAME_SKIP,
-    TILE_TYPES
-} from './constants.js';
-
-import { 
-    checkBrickCollisions, 
-    checkPaddleCollision, 
-    checkWallCollisions,
-    updateBallPhysics,
-    updatePaddlePhysics,
-    updateTilePhysics,
-    getPhysicsStats
+    updateBallPhysics, 
+    updatePaddlePhysics, 
+    checkAllCollisions,
+    handlePhysicsInput,
+    resetBallToStart
 } from './physics.js';
 
 import { 
-    updateTransforms, 
-    updateUI, 
-    updateFPSDisplay,
-    createLevel,
-    initLevelSystem,
-    updateLevelSystem,
-    progressToNextLevel,
-    restartCurrentLevel,
-    getLevelManager,
-    isTileSystemAvailable,
-    setPerformanceMode
+    render, 
+    initRendering, 
+    updateGameStateVisuals,
+    showMessage,
+    flashScreen,
+    shakeScreen
 } from './rendering.js';
 
-// NEW: Import tile and level systems
-import { globalThemeEngine } from './tiles/themeEngine.js';
-import { globalEffectManager, preloadEffectClasses } from './tiles/tileEffects.js';
-import { globalWorldManager } from './levels/worldData.js';
-import { globalCampaignManager } from './levels/campaignFlow.js';
-
-// Game initialization state
+// ========== GAME LOOP STATE ==========
+let gameRunning = false;
+let lastUpdateTime = 0;
+let animationFrameId = null;
 let gameInitialized = false;
-let systemsReady = false;
 
-/**
- * ENHANCED INITIALIZATION WITH TILE SYSTEM
- */
-async function init() {
-    console.log('🚀 Initializing enhanced Arkanoid with tile system...');
+// Input handling
+let keysPressed = new Set();
+
+// ========== MAIN GAME LOOP ==========
+function gameLoop(currentTime) {
+    if (!gameRunning) return;
     
-    // Initialize DOM elements first
-    if (!initElements()) return;
+    // Calculate delta time (capped to prevent large jumps)
+    const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30); // Max 30 FPS minimum
+    lastUpdateTime = currentTime;
     
-    // Initialize core systems
-    await initializeCoreSystems();
+    // Update game systems
+    update(deltaTime);
     
-    // Setup input handling (preserved original)
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('keyup', e => gameState.keys.delete(e.code));
+    // Render everything
+    render();
     
-    // Initialize game content
-    await initializeGameContent();
-    
-    // Load saved game state if available
-    loadGameState();
-    
-    console.log('✅ Enhanced Arkanoid initialized successfully');
-    console.log('🎮 Systems Status:', getSystemStatus());
-    
-    gameInitialized = true;
+    // Continue the loop
+    animationFrameId = requestAnimationFrame(gameLoop);
 }
 
-/**
- * NEW: Initialize core systems
- */
-async function initializeCoreSystems() {
-    console.log('⚙️ Initializing core systems...');
-    
-    try {
-        // Initialize theme engine
-        tileSystemData.themeEngine = globalThemeEngine;
-        
-        // Initialize effect manager
-        tileSystemData.effectManager = globalEffectManager;
-        preloadEffectClasses(); // Preload CSS for performance
-        
-        // Initialize world manager
-        levelSystemData.worldManager = globalWorldManager;
-        
-        // Initialize campaign manager
-        levelSystemData.campaignManager = globalCampaignManager;
-        
-        // Initialize level system
-        const levelSystemInitialized = await initLevelSystem();
-        
-        systemsReady = levelSystemInitialized;
-        
-        console.log('✅ Core systems initialized');
-        
-    } catch (error) {
-        console.error('❌ Failed to initialize core systems:', error);
-        console.log('🔄 Continuing with legacy systems...');
-        systemsReady = false;
+function update(deltaTime) {
+    // Only update if game is playing and not paused
+    if (gameState.currentState !== GAME_STATES.PLAYING) {
+        updateGameStateVisuals();
+        return;
     }
+    
+    // Handle input
+    handleInput();
+    
+    // Update physics
+    updatePaddlePhysics(deltaTime);
+    updateBallPhysics(deltaTime);
+    
+    // Check collisions
+    const collisionOccurred = checkAllCollisions();
+    
+    // Visual feedback for collisions
+    if (collisionOccurred) {
+        // Could add particle effects, screen shake, etc.
+    }
+    
+    // Check level completion
+    if (checkLevelComplete()) {
+        // Level complete is handled by checkLevelComplete()
+        return;
+    }
+    
+    // Update visuals based on game state
+    updateGameStateVisuals();
 }
 
-/**
- * NEW: Initialize game content
- */
-async function initializeGameContent() {
-    console.log('🎮 Initializing game content...');
+// ========== INPUT HANDLING ==========
+function handleInput() {
+    // Physics input (ball launch, etc.)
+    handlePhysicsInput();
     
-    try {
-        // Create initial level (will use tile system if available)
-        await createLevel();
-        
-        // Update initial UI
-        updateTransforms();
-        updateUI();
-        
-        // Set initial game message
-        elements.message.textContent = 'Press SPACE to start';
-        elements.message.style.display = 'block';
-        
-        console.log('✅ Game content initialized');
-        
-    } catch (error) {
-        console.error('❌ Failed to initialize game content:', error);
-        
-        // Fallback to basic initialization
-        resetGameState();
-        elements.message.textContent = 'Press SPACE to start (Basic Mode)';
-        elements.message.style.display = 'block';
-    }
-}
-
-/**
- * ENHANCED INPUT HANDLING WITH TILE SYSTEM INTEGRATION
- */
-function handleKeyDown(e) {
-    gameState.keys.add(e.code);
-    
-    // Space - Start/Pause/Resume/Continue
-    if (e.code === KEYS.SPACE) {
-        e.preventDefault();
-        handleSpaceKey();
+    // Game control input
+    if (keysPressed.has(KEYS.ESCAPE)) {
+        keysPressed.delete(KEYS.ESCAPE); // Prevent repeat
+        togglePause();
     }
     
-    // Escape - Pause toggle
-    if (e.code === KEYS.ESCAPE && gameState.isPlaying) {
-        e.preventDefault();
-        handleEscapeKey();
-    }
-    
-    // Menu navigation when paused
-    if (gameState.isPaused) {
-        handlePauseMenuNavigation(e);
-    }
-    
-    // Debug keys (only in development)
-    if (e.code === 'KeyN' && e.ctrlKey) {
-        // Ctrl+N - Next level (debug)
-        e.preventDefault();
-        debugNextLevel();
-    }
-    
-    if (e.code === 'KeyR' && e.ctrlKey) {
-        // Ctrl+R - Restart level (debug)
-        e.preventDefault();
-        debugRestartLevel();
-    }
-    
-    // Prevent default for game controls
-    if (e.code.includes('Arrow') || e.code === KEYS.KEY_A || e.code === KEYS.KEY_D) {
-        e.preventDefault();
-    }
-}
-
-/**
- * NEW: Enhanced space key handling
- */
-function handleSpaceKey() {
-    if (!gameState.isPlaying && !gameState.isPaused) {
-        // Game not started
-        if (gameState.lives <= 0) {
-            // Game over - restart completely
-            restartGame();
-        } else {
-            // Start game
-            startGame();
+    // Level complete - advance with space
+    if (gameState.currentState === GAME_STATES.LEVEL_COMPLETE) {
+        if (keysPressed.has(KEYS.SPACE)) {
+            keysPressed.delete(KEYS.SPACE);
+            advanceToNextLevel();
         }
-    } else if (gameState.isPlaying && !gameState.isPaused) {
-        // Game running - pause
+    }
+}
+
+function togglePause() {
+    if (gameState.currentState === GAME_STATES.PLAYING) {
         pauseGame();
-    } else if (gameState.isPaused) {
-        // Game paused - resume
+        showMessage('Game Paused', 0); // 0 = don't auto-hide
+        console.log('⏸️ Game paused');
+    } else if (gameState.currentState === GAME_STATES.PAUSED) {
         resumeGame();
+        showMessage('Resumed', 1000);
+        console.log('▶️ Game resumed');
     }
 }
 
-/**
- * NEW: Enhanced escape key handling
- */
-function handleEscapeKey() {
-    if (gameState.isPaused) {
-        resumeGame();
-    } else {
-        pauseGame();
-    }
-}
-
-/**
- * ENHANCED GAME STATE MANAGEMENT
- */
-function startGame() {
-    console.log('🎯 Starting enhanced game...');
+async function advanceToNextLevel() {
+    console.log('➡️ Advancing to next level...');
     
-    gameState.isPlaying = true;
-    gameState.isPaused = false;
-    
-    // Enhanced message fade
-    elements.message.classList.add('hiding');
-    setTimeout(() => {
-        elements.message.style.display = 'none';
-        elements.message.classList.remove('hiding');
-    }, MESSAGE_FADE_DURATION);
-    
-    elements.pauseMenu.style.display = 'none';
-    
-    // Notify level manager
-    const levelManager = getLevelManager();
-    if (levelManager) {
-        levelManager.resumeLevel();
-    }
-    
-    // Start campaign if not already active
-    if (systemsReady && !gameState.campaignActive) {
-        startCampaign();
-    }
-}
-
-function pauseGame() {
-    console.log('⏸️ Pausing enhanced game...');
-    
-    gameState.isPaused = true;
-    elements.pauseMenu.style.display = 'block';
-    updatePauseMenu();
-    
-    // Notify level manager
-    const levelManager = getLevelManager();
-    if (levelManager) {
-        levelManager.pauseLevel();
-    }
-    
-    // Pause effects
-    if (tileSystemData.effectManager) {
-        tileSystemData.effectManager.pauseEffects();
-    }
-}
-
-function resumeGame() {
-    console.log('▶️ Resuming enhanced game...');
-    
-    gameState.isPaused = false;
-    elements.pauseMenu.style.display = 'none';
-    
-    // Notify level manager
-    const levelManager = getLevelManager();
-    if (levelManager) {
-        levelManager.resumeLevel();
-    }
-    
-    // Resume effects
-    if (tileSystemData.effectManager) {
-        tileSystemData.effectManager.resumeEffects();
-    }
-}
-
-function restartGame() {
-    console.log('🔄 Restarting enhanced game...');
-    
-    // Reset core game state
-    resetGameState();
-    
-    // Reset performance tracking
-    performanceData.scoreChanged = true;
-    performanceData.livesChanged = true;
-    performanceData.levelChanged = true;
-    
-    // Restart campaign if available
-    if (systemsReady && levelSystemData.campaignManager) {
-        levelSystemData.campaignManager.startNewCampaign();
-        gameState.campaignActive = true;
-    }
-    
-    // Recreate level
-    createLevel().then(() => {
-        elements.message.textContent = 'Press SPACE to start';
-        elements.message.style.display = 'block';
-        elements.pauseMenu.style.display = 'none';
-    }).catch(error => {
-        console.error('Failed to recreate level:', error);
-        elements.message.textContent = 'Press SPACE to start (Basic Mode)';
-        elements.message.style.display = 'block';
-    });
-}
-
-/**
- * NEW: Campaign management
- */
-function startCampaign() {
-    if (levelSystemData.campaignManager) {
-        levelSystemData.campaignManager.continueCampaign();
-        gameState.campaignActive = true;
-        console.log('📖 Campaign started/continued');
-    }
-}
-
-/**
- * PAUSE MENU MANAGEMENT (Enhanced)
- */
-function handlePauseMenuNavigation(e) {
-    if (e.code === KEYS.ARROW_UP) {
-        e.preventDefault();
-        gameState.selectedMenuItem = Math.max(0, gameState.selectedMenuItem - 1);
-        updatePauseMenu();
-    } else if (e.code === KEYS.ARROW_DOWN) {
-        e.preventDefault();
-        gameState.selectedMenuItem = Math.min(1, gameState.selectedMenuItem + 1);
-        updatePauseMenu();
-    } else if (e.code === KEYS.ENTER) {
-        e.preventDefault();
-        executePauseMenuAction();
-    }
-}
-
-function updatePauseMenu() {
-    const menuItems = document.querySelectorAll('.menu-item');
-    menuItems.forEach((item, index) => {
-        item.classList.toggle('selected', index === gameState.selectedMenuItem);
-    });
-}
-
-function executePauseMenuAction() {
-    const menuItems = document.querySelectorAll('.menu-item');
-    const action = menuItems[gameState.selectedMenuItem].getAttribute('data-action');
-    
-    if (action === 'continue') {
-        resumeGame();
-    } else if (action === 'restart') {
-        restartCurrentLevel().then(() => {
-            resumeGame();
-        });
-    }
-}
-
-/**
- * ENHANCED UPDATE - TILE SYSTEM INTEGRATION
- */
-function update(dt) {
-    if (!gameState.isPlaying || gameState.isPaused) return;
-    
-    const updateStartTime = performance.now();
-    const dtSeconds = dt / 1000;
-    
-    // Update physics systems
-    updatePaddlePhysics(dtSeconds);
-    updateBallPhysics(dtSeconds);
-    
-    // NEW: Update tile physics (moving tiles, regeneration, etc.)
-    if (systemsReady) {
-        updateTilePhysics(dt);
-    }
-    
-    // Wall collisions with enhanced feedback
-    const ballLost = checkWallCollisions();
-    
-    // Handle ball lost
-    if (ballLost) {
-        handleBallLost();
-        return;
-    }
-    
-    // Enhanced paddle collision
-    checkPaddleCollision();
-    
-    // Enhanced brick collision with tile behaviors
-    const scoreChanged = checkBrickCollisions();
-    if (scoreChanged) {
-        performanceData.scoreChanged = true;
-    }
-    
-    // NEW: Update level system
-    if (systemsReady) {
-        updateLevelSystem(dt);
+    try {
+        const success = await nextLevel();
         
-        // Check for level progression
-        checkLevelProgression();
-    } else {
-        // Legacy level completion check
-        checkLegacyLevelComplete();
+        if (success) {
+            // Reset ball for new level
+            resetBallToStart();
+            showMessage(`Level ${gameState.currentLevel}`, 2000);
+            console.log(`✅ Advanced to level ${gameState.currentLevel}`);
+        } else {
+            // Could not load next level - might be end of game
+            showMessage('Congratulations! You completed all levels!', 3000);
+            setTimeout(() => {
+                endGame();
+            }, 3000);
+        }
+    } catch (error) {
+        console.error('❌ Error advancing to next level:', error);
+        showMessage('Error loading next level', 2000);
     }
-    
-    // Track performance
-    const updateTime = performance.now() - updateStartTime;
-    updatePerformanceMetrics(updateTime, 0, updateTime, 0);
 }
 
-/**
- * NEW: Enhanced ball lost handling
- */
-function handleBallLost() {
-    gameState.lives--;
-    performanceData.livesChanged = true;
+// ========== EVENT LISTENERS ==========
+function setupEventListeners() {
+    console.log('🎮 Setting up event listeners...');
     
-    // Notify level manager
-    const levelManager = getLevelManager();
-    if (levelManager) {
-        levelManager.onLifeLost();
-    }
+    // Keyboard input
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keyup', handleKeyUp);
     
-    // Update campaign statistics
-    if (gameState.campaignActive && levelSystemData.campaignManager) {
-        // Campaign manager will track this via level statistics
-    }
-    
-    if (gameState.lives <= 0) {
-        // Game over
-        gameState.isPlaying = false;
-        
-        // Save final state
-        saveGameState();
-        
-        elements.message.textContent = 'GAME OVER! Press SPACE to restart';
-        elements.message.style.display = 'block';
-        
-        console.log('💀 Game Over - Final Score:', gameState.score);
-        
-    } else {
-        // Reset ball position for next life
-        resetBallForNewLife();
-        
-        elements.message.textContent = `Life Lost! ${gameState.lives} remaining - Press SPACE to continue`;
-        elements.message.style.display = 'block';
-        
-        // Pause briefly to show message
-        gameState.isPlaying = false;
-        setTimeout(() => {
-            if (gameState.lives > 0) {
-                elements.message.style.display = 'none';
-                gameState.isPlaying = true;
+    // Game control buttons
+    if (elements.resumeBtn) {
+        elements.resumeBtn.addEventListener('click', () => {
+            if (gameState.currentState === GAME_STATES.PAUSED) {
+                resumeGame();
+                showMessage('Resumed', 1000);
             }
-        }, 2000);
-    }
-}
-
-/**
- * NEW: Reset ball for new life
- */
-function resetBallForNewLife() {
-    gameState.ball.x = GAME_WIDTH / 2;
-    gameState.ball.y = GAME_HEIGHT / 2;
-    gameState.ball.vx = BALL_INITIAL_SPEED_X * (Math.random() > 0.5 ? 1 : -1);
-    gameState.ball.vy = BALL_INITIAL_SPEED_Y;
-    gameState.paddle.x = (GAME_WIDTH - PADDLE_WIDTH) / 2;
-}
-
-/**
- * NEW: Check level progression with tile system
- */
-function checkLevelProgression() {
-    const levelManager = getLevelManager();
-    if (levelManager) {
-        // Level manager handles completion checking internally
-        // This is called from updateLevelSystem
-        return;
-    }
-    
-    // Fallback to legacy completion check
-    checkLegacyLevelComplete();
-}
-
-/**
- * Legacy level completion check (preserved)
- */
-function checkLegacyLevelComplete() {
-    if (!gameState.bricks.some(b => b.alive)) {
-        // Level complete
-        gameState.level++;
-        performanceData.levelChanged = true;
-        gameState.brickRows = Math.min(MAX_BRICK_ROWS, gameState.brickRows + 1);
-        
-        // Speed up ball slightly
-        gameState.ball.vx *= LEVEL_SPEED_MULTIPLIER;
-        gameState.ball.vy *= LEVEL_SPEED_MULTIPLIER;
-        
-        // Create next level
-        createLevel().then(() => {
-            resetBallForNewLife();
-            elements.message.textContent = 'Level Complete! Press SPACE for next level';
-            elements.message.style.display = 'block';
-            gameState.isPlaying = false;
         });
+    }
+    
+    if (elements.quitBtn) {
+        elements.quitBtn.addEventListener('click', () => {
+            endGame();
+        });
+    }
+    
+    if (elements.restartBtn) {
+        elements.restartBtn.addEventListener('click', () => {
+            restartGame();
+        });
+    }
+    
+    // Prevent context menu on right click
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    // Handle window focus/blur for auto-pause
+    window.addEventListener('blur', () => {
+        if (gameState.currentState === GAME_STATES.PLAYING) {
+            pauseGame();
+            showMessage('Game Auto-Paused', 2000);
+        }
+    });
+    
+    console.log('✅ Event listeners set up');
+}
+
+function handleKeyDown(event) {
+    event.preventDefault();
+    
+    // Add to pressed keys
+    keysPressed.add(event.code);
+    gameState.keys.add(event.code);
+    
+    // Debug key
+    if (event.code === 'F12') {
+        console.log('🔧 Debug info:', {
+            gameState: gameState.currentState,
+            ball: { x: gameState.ball.x, y: gameState.ball.y, stuck: gameState.ball.stuck },
+            paddle: { x: gameState.paddle.x },
+            level: gameState.currentLevel,
+            score: gameState.score,
+            lives: gameState.lives,
+            activeTiles: gameState.activeBricks
+        });
+    }
+}
+
+function handleKeyUp(event) {
+    event.preventDefault();
+    
+    // Remove from pressed keys
+    keysPressed.delete(event.code);
+    gameState.keys.delete(event.code);
+}
+
+// ========== GAME MANAGEMENT ==========
+export async function startGame() {
+    if (!gameInitialized) {
+        console.error('❌ Game not initialized! Call initGame() first.');
+        return false;
+    }
+    
+    console.log('🎮 Starting game...');
+    
+    try {
+        // Load first level
+        const success = await startLevel(1);
         
-        console.log(`🏆 Legacy level ${gameState.level - 1} completed`);
+        if (success) {
+            // Reset ball to start position
+            resetBallToStart();
+            
+            // Start the game loop
+            gameRunning = true;
+            lastUpdateTime = performance.now();
+            gameLoop(lastUpdateTime);
+            
+            // Show start message
+            showMessage('Game Started! Press SPACE to launch ball', 3000);
+            
+            console.log('✅ Game started successfully');
+            return true;
+        } else {
+            throw new Error('Failed to load first level');
+        }
+        
+    } catch (error) {
+        console.error('❌ Error starting game:', error);
+        showMessage('Error starting game', 2000);
+        return false;
     }
 }
 
-/**
- * ENHANCED MAIN GAME LOOP - MAINTAINED 60 FPS WITH TILE SYSTEM
- */
-function frame(now) {
-    const frameTime = now - performanceData.lastTime;
-    performanceData.lastTime = now;
-    performanceData.accumulator += frameTime;
+export function stopGame() {
+    console.log('🛑 Stopping game...');
     
-    let updateCount = 0;
-    while (performanceData.accumulator >= STEP && updateCount < MAX_FRAME_SKIP) {
-        update(STEP);
-        performanceData.accumulator -= STEP;
-        updateCount++;
+    gameRunning = false;
+    
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
     }
     
-    if (performanceData.accumulator >= STEP * MAX_FRAME_SKIP) {
-        performanceData.accumulator = STEP;
-    }
-    
-    // Rendering updates
-    const renderStartTime = performance.now();
-    
-    updateTransforms();
-    updateUI();
-    updateFPSDisplay(now);
-    
-    const renderTime = performance.now() - renderStartTime;
-    
-    // Check for performance issues and adjust accordingly
-    if (frameTime > 20) { // Frame took longer than 20ms (50fps)
-        handlePerformanceIssues();
-    }
-    
-    // Auto-save periodically
-    if (now - (gameState.lastAutoSave || 0) > 30000) { // Every 30 seconds
-        saveGameState();
-        gameState.lastAutoSave = now;
-    }
-    
-    performanceData.rafId = requestAnimationFrame(frame);
+    console.log('✅ Game stopped');
 }
 
-/**
- * NEW: Handle performance issues
- */
-function handlePerformanceIssues() {
-    console.warn('⚠️ Performance issue detected - optimizing...');
+export async function restartGame() {
+    console.log('🔄 Restarting game...');
     
-    // Reduce effects if tile system is active
-    if (systemsReady && tileSystemData.effectManager) {
-        setPerformanceMode('performance');
+    // Stop current game
+    stopGame();
+    
+    // Reset game state but keep player name
+    const playerName = gameState.playerName;
+    resetGameState();
+    gameState.playerName = playerName;
+    
+    // Start fresh game
+    const success = await startGame();
+    
+    if (success) {
+        showMessage('Game Restarted', 2000);
+        console.log('✅ Game restarted successfully');
     }
+}
+
+export function endGame() {
+    console.log('🏁 Ending game...');
     
-    // Reduce update frequency for non-critical systems
-    performanceData.skipNonEssentialUpdates = true;
+    // Stop the game loop
+    stopGame();
     
+    // Handle final score
+    handleGameEnd();
+    
+    // Return to menu after a delay
     setTimeout(() => {
-        performanceData.skipNonEssentialUpdates = false;
-    }, 5000); // Reset after 5 seconds
+        returnToMenu();
+        showMessage('Thanks for playing!', 2000);
+    }, 2000);
+    
+    console.log('✅ Game ended');
 }
 
-/**
- * DEBUG FUNCTIONS
- */
-function debugNextLevel() {
-    if (systemsReady) {
-        progressToNextLevel();
-    } else {
-        // Legacy progression
-        gameState.level++;
-        createLevel();
+// ========== INITIALIZATION ==========
+export async function initGame() {
+    console.log('🚀 Initializing Arkanoid Remake...');
+    
+    try {
+        // Initialize DOM elements
+        if (!initElements()) {
+            throw new Error('Failed to initialize DOM elements');
+        }
+        
+        // Initialize rendering system
+        initRendering();
+        
+        // Initialize player system (loads high scores, sets up UI)
+        await initPlayer();
+        
+        // Setup event listeners
+        setupEventListeners();
+        
+        // Preload some levels
+        await preloadLevels(3);
+        
+        // Mark as initialized
+        gameInitialized = true;
+        
+        console.log('✅ Game initialization complete!');
+        console.log('🎮 Ready to play! Enter your name and click Start Game.');
+        
+        return true;
+        
+    } catch (error) {
+        console.error('❌ Game initialization failed:', error);
+        alert('Game failed to initialize. Please refresh the page.');
+        return false;
     }
-    console.log(`🐛 Debug: Skipped to level ${gameState.level}`);
 }
 
-function debugRestartLevel() {
-    if (systemsReady) {
-        restartCurrentLevel();
-    } else {
-        // Legacy restart
-        createLevel();
-    }
-    console.log(`🐛 Debug: Restarted level ${gameState.level}`);
+// ========== GAME EVENTS ==========
+export function onBallLost() {
+    console.log('💔 Ball lost event');
+    shakeScreen(3, 200);
+    flashScreen('rgba(255, 0, 0, 0.3)', 200);
 }
 
-/**
- * NEW: Get system status for debugging
- */
-function getSystemStatus() {
+export function onTileDestroyed(tile, points) {
+    console.log(`💥 Tile destroyed: +${points} points`);
+    // Could add particle effects, score popup, etc.
+}
+
+export function onLevelComplete() {
+    console.log('🎉 Level complete event');
+    flashScreen('rgba(0, 255, 0, 0.3)', 300);
+    showMessage(`Level ${gameState.currentLevel} Complete!`, 0); // Don't auto-hide
+}
+
+export function onGameOver() {
+    console.log('💀 Game over event');
+    shakeScreen(8, 500);
+    flashScreen('rgba(255, 0, 0, 0.5)', 500);
+}
+
+// ========== DEBUG FUNCTIONS ==========
+export function getGameDebugInfo() {
     return {
-        gameInitialized,
-        systemsReady,
-        tileSystemAvailable: isTileSystemAvailable(),
-        themeEngine: tileSystemData.themeEngine !== null,
-        effectManager: tileSystemData.effectManager !== null,
-        levelManager: levelSystemData.levelManager !== null,
-        worldManager: levelSystemData.worldManager !== null,
-        campaignManager: levelSystemData.campaignManager !== null,
-        campaignActive: gameState.campaignActive,
-        currentWorld: gameState.currentWorld,
-        currentTheme: gameState.currentTheme,
-        physicsStats: getPhysicsStats()
+        initialized: gameInitialized,
+        running: gameRunning,
+        gameState: gameState.currentState,
+        currentLevel: gameState.currentLevel,
+        score: gameState.score,
+        lives: gameState.lives,
+        ballPosition: { x: gameState.ball.x, y: gameState.ball.y },
+        ballStuck: gameState.ball.stuck,
+        activeTiles: gameState.activeBricks,
+        totalTiles: gameState.totalBricks,
+        fps: gameState.fps
     };
 }
 
-/**
- * NEW: Cleanup on page unload
- */
-function cleanup() {
-    // Save game state
-    saveGameState();
-    
-    // Cancel animation frame
-    if (performanceData.rafId) {
-        cancelAnimationFrame(performanceData.rafId);
-    }
-    
-    // Clear effects
-    if (tileSystemData.effectManager) {
-        tileSystemData.effectManager.clearAllEffects();
-    }
-    
-    console.log('🧹 Game cleanup completed');
-}
-
-/**
- * START ENHANCED GAME
- */
+// ========== AUTO INITIALIZATION ==========
+// Initialize the game when the DOM is loaded
 document.addEventListener('DOMContentLoaded', async () => {
-    console.log('🌟 Enhanced Arkanoid loading...');
+    console.log('📄 DOM loaded, initializing game...');
     
-    try {
-        // Initialize game
-        await init();
-        
-        // Start main loop
-        performanceData.rafId = requestAnimationFrame(frame);
-        
-        // Setup cleanup
-        window.addEventListener('beforeunload', cleanup);
-        
-        console.log('🎯 ENHANCED ARKANOID READY!');
-        console.log('📋 Controls:');
-        console.log('   SPACE = Start/Pause | ESC = Menu');
-        console.log('   Arrow Keys/A/D = Paddle control');
-        console.log('   Ctrl+N = Next Level (debug) | Ctrl+R = Restart Level (debug)');
-        console.log('🎮 System Status:', getSystemStatus());
-        
-    } catch (error) {
-        console.error('❌ Failed to start Enhanced Arkanoid:', error);
-        console.log('🔄 Falling back to basic game...');
-        
-        // Fallback initialization
-        if (initElements()) {
-            document.addEventListener('keydown', handleKeyDown);
-            document.addEventListener('keyup', e => gameState.keys.delete(e.code));
-            resetGameState();
-            createLevel();
-            performanceData.rafId = requestAnimationFrame(frame);
-        }
-    }
+    // Wait a bit for everything to settle
+    setTimeout(async () => {
+        await initGame();
+    }, 100);
 });
 
-// Export for external access (debugging, etc.)
-window.gameState = gameState;
-window.getSystemStatus = getSystemStatus;
-window.debugNextLevel = debugNextLevel;
-window.debugRestartLevel = debugRestartLevel;
+// ========== EXPORTS FOR DEBUGGING ==========
+window.GameDebug = {
+    getInfo: getGameDebugInfo,
+    startGame,
+    stopGame,
+    restartGame,
+    endGame,
+    gameState,
+    elements
+};
