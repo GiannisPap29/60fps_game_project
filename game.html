@@ -11,28 +11,34 @@
     <link rel="stylesheet" href="styles/retro.css">
 </head>
 <body>
-    <!-- Player Name Input Section -->
+    <!-- Player Section - Enter name and start game -->
     <div id="playerSection">
         <h1>Arkanoid Remake</h1>
+        
+        <!-- Player Name Input - REQUIRED AT START -->
         <div id="playerInput">
-            <label for="playerName">Enter Your Name:</label>
-            <input type="text" id="playerName" placeholder="Player Name" maxlength="20">
+            <label for="playerNameInput">Enter Your Name:</label>
+            <input type="text" id="playerNameInput" placeholder="Player Name" maxlength="20">
             <button id="startGame">Start Game</button>
         </div>
-        <div id="playerScores">
-            <h3>High Scores</h3>
-            <div id="scoresList"></div>
+        
+        <!-- Top 5 Highscores Display -->
+        <div id="highscoresSection">
+            <h3>🏆 Top 5 Highscores</h3>
+            <div id="highscoresList">
+                <div class="loading-scores">Loading scores...</div>
+            </div>
         </div>
     </div>
 
     <!-- Game Container -->
     <div id="gameContainer" style="display: none;">
-        <!-- HUD - Score, Lives, Level -->
+        <!-- HUD - Score, Lives, Level, Time -->
         <div id="hud">
             <div id="score">Score: 0</div>
             <div id="lives">Lives: 3</div>
             <div id="level">Level: 1</div>
-            <div id="playerDisplay">Player: </div>
+            <div id="gameTime">Time: 00:00</div>
         </div>
 
         <!-- Game Area -->
@@ -53,11 +59,12 @@
                 <h2>Level Complete!</h2>
                 <p>Press SPACE to continue</p>
             </div>
+            
             <div id="gameOver" style="display: none;">
                 <h2>Game Over</h2>
-                <p>Final Score: <span id="finalScore">0</span></p>
-                <button id="restartGame">Play Again</button>
+                <p>Time to submit your score!</p>
             </div>
+            
             <div id="pauseMenu" style="display: none;">
                 <h2>Game Paused</h2>
                 <button id="resumeGame">Resume</button>
@@ -67,6 +74,70 @@
 
         <!-- FPS Counter (for development) -->
         <div id="fps">FPS: 60</div>
+    </div>
+
+    <!-- Score Submission Modal - Just shows final score -->
+    <div id="scoreSubmissionModal" style="display: none;">
+        <div class="modal-content">
+            <h2>🎉 Game Complete!</h2>
+            <div class="final-stats">
+                <div class="stat">
+                    <span class="label">Final Score:</span>
+                    <span class="value" id="finalScoreDisplay">0</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Time Played:</span>
+                    <span class="value" id="finalTimeDisplay">00:00</span>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="submitScore">View Leaderboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard Modal (shows after score submission) -->
+    <div id="leaderboardModal" style="display: none;">
+        <div class="modal-content">
+            <h2>🏆 Leaderboard</h2>
+            
+            <!-- Player Stats Display -->
+            <div id="playerStatsDisplay" style="display: none;">
+                <div class="congrats-message">
+                    <p id="congratsText">Congrats Player, you are in the top 50%, on the 10th position.</p>
+                </div>
+            </div>
+            
+            <!-- Leaderboard Table -->
+            <div class="leaderboard-table">
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Name</th>
+                            <th>Score</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <!-- Scores will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div id="paginationControls">
+                <button id="prevPage" disabled>← Previous</button>
+                <span id="pageInfo">Page 1/1</span>
+                <button id="nextPage" disabled>Next →</button>
+            </div>
+            
+            <div class="modal-actions">
+                <button id="playAgain">Play Again</button>
+                <button id="backToMenu">Back to Menu</button>
+            </div>
+        </div>
     </div>
 
     <!-- JavaScript Files - Load as ES6 Modules -->

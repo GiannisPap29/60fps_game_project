@@ -1,6 +1,6 @@
 /**
  * GAMESTATE.JS - Game State Management
- * Manages all game state, player progress, and DOM elements
+ * Updated for leaderboard system with timing
  */
 
 import { 
@@ -21,10 +21,15 @@ export const gameState = {
     isPlaying: false,
     isPaused: false,
     
-    // Player info
-    playerName: '',
+    // Player info - NO initial playerName needed
+    playerName: '', // Will be set when submitting score
     score: 0,
     lives: INITIAL_LIVES,
+    
+    // Game timing - NEW
+    gameStartTime: 0,
+    gameEndTime: 0,
+    gameDuration: 0, // in seconds
     
     // Level progress
     currentLevel: 1,
@@ -34,10 +39,10 @@ export const gameState = {
     ball: {
         x: GAME_WIDTH / 2,
         y: GAME_HEIGHT / 2,
-        vx: BALL_SPEED * 0.7,   // Initial velocity X
-        vy: -BALL_SPEED,        // Initial velocity Y (upward)
+        vx: BALL_SPEED * 0.7,   
+        vy: -BALL_SPEED,        
         radius: 8,
-        stuck: true             // Ball starts stuck to paddle
+        stuck: true             
     },
     
     // Paddle state
@@ -77,16 +82,16 @@ export const elements = {
     playerSection: null,
     gameContainer: null,
     
-    // Player input
-    playerNameInput: null,
-    startGameBtn: null,
-    scoresList: null,
+    // Main menu - UPDATED
+    gameStartBtn: null, // New: just start button, no name input
+    highscoresSection: null, // New: top 5 scores display
+    highscoresList: null, // New: container for top 5
     
-    // HUD
+    // HUD - UPDATED
     scoreDisplay: null,
     livesDisplay: null,
     levelDisplay: null,
-    playerDisplay: null,
+    gameTimeDisplay: null, // New: game timer
     fpsDisplay: null,
     
     // Game area
@@ -95,14 +100,32 @@ export const elements = {
     paddle: null,
     bricksContainer: null,
     
-    // Messages
+    // Game messages - UPDATED
     levelCompleteMsg: null,
     gameOverMsg: null,
     pauseMenu: null,
-    finalScoreDisplay: null,
-    restartBtn: null,
     resumeBtn: null,
-    quitBtn: null
+    quitBtn: null,
+    
+    // Score submission modal - NEW
+    scoreSubmissionModal: null,
+    finalScoreDisplay: null,
+    finalTimeDisplay: null,
+    playerNameInput: null,
+    submitScoreBtn: null,
+    
+    // Leaderboard modal - NEW
+    leaderboardModal: null,
+    playerStatsDisplay: null,
+    congratsText: null,
+    leaderboardTable: null,
+    leaderboardBody: null,
+    paginationControls: null,
+    prevPageBtn: null,
+    nextPageBtn: null,
+    pageInfo: null,
+    playAgainBtn: null,
+    backToMenuBtn: null
 };
 
 // ========== INITIALIZATION ==========
@@ -114,16 +137,17 @@ export function initElements() {
         elements.playerSection = document.getElementById('playerSection');
         elements.gameContainer = document.getElementById('gameContainer');
         
-        // Player input
-        elements.playerNameInput = document.getElementById('playerName');
-        elements.startGameBtn = document.getElementById('startGame');
-        elements.scoresList = document.getElementById('scoresList');
+        // Main menu - UPDATED
+        elements.gameStartBtn = document.getElementById('startGame');
+        elements.playerNameInput = document.getElementById('playerNameInput');
+        elements.highscoresSection = document.getElementById('highscoresSection');
+        elements.highscoresList = document.getElementById('highscoresList');
         
-        // HUD
+        // HUD - UPDATED
         elements.scoreDisplay = document.getElementById('score');
         elements.livesDisplay = document.getElementById('lives');
         elements.levelDisplay = document.getElementById('level');
-        elements.playerDisplay = document.getElementById('playerDisplay');
+        elements.gameTimeDisplay = document.getElementById('gameTime'); // NEW
         elements.fpsDisplay = document.getElementById('fps');
         
         // Game area
@@ -132,29 +156,37 @@ export function initElements() {
         elements.paddle = document.getElementById('paddle');
         elements.bricksContainer = document.getElementById('bricksContainer');
         
-        // Messages
+        // Game messages
         elements.levelCompleteMsg = document.getElementById('levelComplete');
         elements.gameOverMsg = document.getElementById('gameOver');
         elements.pauseMenu = document.getElementById('pauseMenu');
-        elements.finalScoreDisplay = document.getElementById('finalScore');
-        elements.restartBtn = document.getElementById('restartGame');
         elements.resumeBtn = document.getElementById('resumeGame');
         elements.quitBtn = document.getElementById('quitGame');
         
-        // Log which elements were found
-        console.log('📋 Element check:');
-        console.log('  playerSection:', !!elements.playerSection);
-        console.log('  gameContainer:', !!elements.gameContainer);
-        console.log('  playerNameInput:', !!elements.playerNameInput);
-        console.log('  startGameBtn:', !!elements.startGameBtn);
-        console.log('  ball:', !!elements.ball);
-        console.log('  paddle:', !!elements.paddle);
-        console.log('  bricksContainer:', !!elements.bricksContainer);
+        // Score submission modal - NEW
+        elements.scoreSubmissionModal = document.getElementById('scoreSubmissionModal');
+        elements.finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        elements.finalTimeDisplay = document.getElementById('finalTimeDisplay');
+        elements.playerNameInput = document.getElementById('playerNameInput');
+        elements.submitScoreBtn = document.getElementById('submitScore');
+        
+        // Leaderboard modal - NEW
+        elements.leaderboardModal = document.getElementById('leaderboardModal');
+        elements.playerStatsDisplay = document.getElementById('playerStatsDisplay');
+        elements.congratsText = document.getElementById('congratsText');
+        elements.leaderboardTable = document.getElementById('leaderboardTable');
+        elements.leaderboardBody = document.getElementById('leaderboardBody');
+        elements.paginationControls = document.getElementById('paginationControls');
+        elements.prevPageBtn = document.getElementById('prevPage');
+        elements.nextPageBtn = document.getElementById('nextPage');
+        elements.pageInfo = document.getElementById('pageInfo');
+        elements.playAgainBtn = document.getElementById('playAgain');
+        elements.backToMenuBtn = document.getElementById('backToMenu');
         
         // Verify critical elements exist
         const criticalElements = [
-            'playerSection', 'gameContainer', 'playerNameInput', 
-            'startGameBtn', 'ball', 'paddle', 'bricksContainer'
+            'playerSection', 'gameContainer', 'gameStartBtn',
+            'ball', 'paddle', 'bricksContainer', 'highscoresList'
         ];
         
         const missingElements = [];
@@ -166,6 +198,10 @@ export function initElements() {
         
         if (missingElements.length > 0) {
             console.error('❌ Missing critical elements:', missingElements);
+            console.log('📋 Available elements:');
+            for (let elemName in elements) {
+                console.log(`  ${elemName}:`, !!elements[elemName]);
+            }
             throw new Error(`Critical elements missing: ${missingElements.join(', ')}`);
         }
         
@@ -178,7 +214,43 @@ export function initElements() {
     }
 }
 
-// ========== STATE MANAGEMENT FUNCTIONS ==========
+// ========== GAME TIMING FUNCTIONS - NEW ==========
+
+export function startGameTimer() {
+    gameState.gameStartTime = Date.now();
+    gameState.gameDuration = 0;
+    console.log('⏱️ Game timer started');
+}
+
+export function updateGameTimer() {
+    if (gameState.gameStartTime && gameState.currentState === GAME_STATES.PLAYING) {
+        const currentTime = Date.now();
+        gameState.gameDuration = Math.floor((currentTime - gameState.gameStartTime) / 1000);
+        
+        // Update display
+        if (elements.gameTimeDisplay) {
+            const minutes = Math.floor(gameState.gameDuration / 60);
+            const seconds = gameState.gameDuration % 60;
+            elements.gameTimeDisplay.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
+}
+
+export function stopGameTimer() {
+    if (gameState.gameStartTime) {
+        gameState.gameEndTime = Date.now();
+        gameState.gameDuration = Math.floor((gameState.gameEndTime - gameState.gameStartTime) / 1000);
+        console.log(`⏱️ Game timer stopped: ${gameState.gameDuration} seconds`);
+    }
+}
+
+export function getFormattedGameTime() {
+    const minutes = Math.floor(gameState.gameDuration / 60);
+    const seconds = gameState.gameDuration % 60;
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+// ========== STATE MANAGEMENT FUNCTIONS - UPDATED ==========
 
 export function resetGameState() {
     console.log('🔄 Resetting game state...');
@@ -187,9 +259,15 @@ export function resetGameState() {
     gameState.lives = INITIAL_LIVES;
     gameState.currentLevel = 1;
     gameState.levelsCompleted = 0;
-    gameState.isPlaying = false; // Will be set to true when game starts
-    gameState.isPaused = false;  // Make sure it's not paused
-    gameState.currentState = GAME_STATES.MENU; // Will be changed to PLAYING when game starts
+    gameState.isPlaying = false;
+    gameState.isPaused = false;
+    gameState.currentState = GAME_STATES.MENU;
+    
+    // Reset timing - UPDATED
+    gameState.gameStartTime = 0;
+    gameState.gameEndTime = 0;
+    gameState.gameDuration = 0;
+    gameState.playerName = ''; // Will be set when submitting score
     
     // Reset ball to center
     gameState.ball.x = GAME_WIDTH / 2;
@@ -217,11 +295,11 @@ export function resetGameState() {
         perfect: false
     };
     
-    console.log('✅ Game state reset - ready for new game');
+    console.log('✅ Game state reset');
 }
 
-export function startNewGame(playerName) {
-    console.log(`🎮 Starting new game for player: ${playerName}`);
+export function startNewGame() {
+    console.log('🎮 Starting new game...');
     
     if (!elements.playerSection || !elements.gameContainer) {
         console.error('❌ Required DOM elements not found!');
@@ -229,10 +307,12 @@ export function startNewGame(playerName) {
     }
     
     resetGameState();
-    gameState.playerName = playerName;
-    gameState.currentState = GAME_STATES.PLAYING; // Should be PLAYING, not PAUSED
+    gameState.currentState = GAME_STATES.PLAYING;
     gameState.isPlaying = true;
-    gameState.isPaused = false; // Make sure it's not paused
+    gameState.isPaused = false;
+    
+    // Start game timer - NEW
+    startGameTimer();
     gameState.levelStats.startTime = Date.now();
     
     // Show game, hide menu
@@ -240,14 +320,39 @@ export function startNewGame(playerName) {
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
     
-    // Make sure pause menu is hidden
-    if (elements.pauseMenu) {
-        elements.pauseMenu.style.display = 'none';
-    }
+    // Hide all modals
+    hideAllModals();
     
-    console.log('✅ New game state set up successfully - PLAYING mode');
+    console.log('✅ New game started successfully');
     return true;
 }
+
+// ========== UPDATED GAME STATES ==========
+
+export function gameOver() {
+    console.log('💀 Game Over');
+    
+    gameState.currentState = GAME_STATES.GAME_OVER;
+    gameState.isPlaying = false;
+    stopGameTimer();
+    gameState.levelStats.endTime = Date.now();
+    
+    // Just show the regular game over message - NO MODAL
+    if (elements.gameOverMsg) {
+        elements.gameOverMsg.style.display = 'block';
+    }
+}
+
+
+
+export function hideAllModals() {
+    if (elements.leaderboardModal) elements.leaderboardModal.style.display = 'none';
+    if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
+    if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
+    if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
+}
+
+// ========== EXISTING FUNCTIONS - MOSTLY UNCHANGED ==========
 
 export function pauseGame() {
     if (gameState.currentState === GAME_STATES.PLAYING) {
@@ -267,18 +372,6 @@ export function resumeGame() {
     }
 }
 
-export function gameOver() {
-    console.log('💀 Game Over');
-    
-    gameState.currentState = GAME_STATES.GAME_OVER;
-    gameState.isPlaying = false;
-    gameState.levelStats.endTime = Date.now();
-    
-    // Show game over screen
-    elements.finalScoreDisplay.textContent = gameState.score;
-    elements.gameOverMsg.style.display = 'block';
-}
-
 export function levelComplete() {
     console.log(`🎉 Level ${gameState.currentLevel} completed!`);
     
@@ -289,12 +382,11 @@ export function levelComplete() {
     // Calculate level completion bonus
     let bonus = 500;
     if (gameState.levelStats.livesLost === 0) {
-        bonus += 1000; // Perfect level bonus
+        bonus += 1000;
         gameState.levelStats.perfect = true;
     }
     gameState.score += bonus;
     
-    // Show level complete message
     elements.levelCompleteMsg.style.display = 'block';
 }
 
@@ -304,7 +396,6 @@ export function nextLevel() {
     gameState.currentLevel++;
     gameState.currentState = GAME_STATES.PLAYING;
     
-    // Reset level stats for next level
     gameState.levelStats = {
         startTime: Date.now(),
         endTime: 0,
@@ -312,7 +403,6 @@ export function nextLevel() {
         perfect: false
     };
     
-    // Hide level complete message
     elements.levelCompleteMsg.style.display = 'none';
 }
 
@@ -325,10 +415,7 @@ export function returnToMenu() {
     elements.playerSection.style.display = 'block';
     elements.gameContainer.style.display = 'none';
     
-    // Hide any open dialogs
-    elements.gameOverMsg.style.display = 'none';
-    elements.pauseMenu.style.display = 'none';
-    elements.levelCompleteMsg.style.display = 'none';
+    hideAllModals();
 }
 
 // ========== UTILITY FUNCTIONS ==========

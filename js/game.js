@@ -1,6 +1,6 @@
 /**
  * GAME.JS - Main Game Loop and Initialization
- * The heart of our Arkanoid remake - coordinates all systems
+ * Updated for new leaderboard API - no new features, just integration
  */
 
 import { 
@@ -18,11 +18,13 @@ import {
     pauseGame,
     resumeGame,
     returnToMenu,
-    nextLevel
+    nextLevel,
+    startGameTimer,
+    updateGameTimer
 } from './gameState.js';
 
 import { initPlayer } from './player.js';
-import { setupGameController, handleGameEnd } from './gameController.js';
+import { setupGameController, handleGameEnd, initializeGameController } from './gameController.js';
 import { startLevel, checkLevelComplete, preloadLevels } from './levels.js';
 import { 
     updateBallPhysics, 
@@ -58,7 +60,7 @@ function gameLoop(currentTime) {
     }
     
     // Calculate delta time (capped to prevent large jumps)
-    const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30); // Max 30 FPS minimum
+    const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30);
     lastUpdateTime = currentTime;
     
     // Update game systems
@@ -78,6 +80,9 @@ function update(deltaTime) {
         return;
     }
     
+    // Update game timer
+    updateGameTimer();
+    
     // Handle input
     handleInput();
     
@@ -88,14 +93,8 @@ function update(deltaTime) {
     // Check collisions
     const collisionOccurred = checkAllCollisions();
     
-    // Visual feedback for collisions
-    if (collisionOccurred) {
-        // Could add particle effects, screen shake, etc.
-    }
-    
     // Check level completion
     if (checkLevelComplete()) {
-        // Level complete is handled by checkLevelComplete()
         return;
     }
     
@@ -110,7 +109,7 @@ function handleInput() {
     
     // Game control input
     if (keysPressed.has(KEYS.ESCAPE)) {
-        keysPressed.delete(KEYS.ESCAPE); // Prevent repeat
+        keysPressed.delete(KEYS.ESCAPE);
         togglePause();
     }
     
@@ -126,7 +125,6 @@ function handleInput() {
 function togglePause() {
     if (gameState.currentState === GAME_STATES.PLAYING) {
         pauseGame();
-        showMessage('Game Paused', 0); // 0 = don't auto-hide
         console.log('⏸️ Game paused');
     } else if (gameState.currentState === GAME_STATES.PAUSED) {
         resumeGame();
@@ -142,12 +140,10 @@ async function advanceToNextLevel() {
         const success = await nextLevel();
         
         if (success) {
-            // Reset ball for new level
             resetBallToStart();
             showMessage(`Level ${gameState.currentLevel}`, 2000);
             console.log(`✅ Advanced to level ${gameState.currentLevel}`);
         } else {
-            // Could not load next level - might be end of game
             showMessage('Congratulations! You completed all levels!', 3000);
             setTimeout(() => {
                 endGame();
@@ -183,16 +179,8 @@ function setupEventListeners() {
         });
     }
     
-    if (elements.restartBtn) {
-        elements.restartBtn.addEventListener('click', () => {
-            restartGame();
-        });
-    }
-    
     // Prevent context menu on right click
     document.addEventListener('contextmenu', (e) => e.preventDefault());
-    
-    // Note: Removed auto-pause on window blur as it was causing issues
     
     console.log('✅ Event listeners set up');
 }
@@ -201,8 +189,7 @@ function handleKeyDown(event) {
     // Don't prevent input when user is typing in input fields
     const activeElement = document.activeElement;
     if (activeElement && activeElement.tagName === 'INPUT') {
-        console.log('🎮 Input field is active, allowing normal typing');
-        return; // Let the input field handle the typing
+        return;
     }
     
     event.preventDefault();
@@ -229,7 +216,7 @@ function handleKeyUp(event) {
     // Don't prevent input when user is typing in input fields
     const activeElement = document.activeElement;
     if (activeElement && activeElement.tagName === 'INPUT') {
-        return; // Let the input field handle the typing
+        return;
     }
     
     event.preventDefault();
@@ -250,13 +237,15 @@ export async function startGame() {
     
     try {
         // Load and start first level
-        console.log('📁 Loading first level...');
+        console.log('🔍 Loading first level...');
         const success = await startLevel(1);
         
         if (success) {
+            // Start game timer
+            startGameTimer();
+            
             // Reset ball to start position
             resetBallToStart();
-            
             console.log('⚽ Ball reset to start position');
             
             // Start the game loop
@@ -264,7 +253,7 @@ export async function startGame() {
             lastUpdateTime = performance.now();
             animationFrameId = requestAnimationFrame(gameLoop);
             
-            console.log('🔄 Game loop started');
+            console.log('🔥 Game loop started');
             
             // Show start message
             showMessage('Game Started! Press SPACE to launch ball', 3000);
@@ -301,10 +290,8 @@ export async function restartGame() {
     // Stop current game
     stopGame();
     
-    // Reset game state but keep player name
-    const playerName = gameState.playerName;
+    // Reset game state
     resetGameState();
-    gameState.playerName = playerName;
     
     // Start fresh game
     const success = await startGame();
@@ -321,14 +308,8 @@ export function endGame() {
     // Stop the game loop
     stopGame();
     
-    // Handle final score
+    // Handle final score (this will show the score submission modal)
     handleGameEnd();
-    
-    // Return to menu after a delay
-    setTimeout(() => {
-        returnToMenu();
-        showMessage('Thanks for playing!', 2000);
-    }, 2000);
     
     console.log('✅ Game ended');
 }
@@ -346,11 +327,14 @@ export async function initGame() {
         // Initialize rendering system
         initRendering();
         
-        // Initialize player system (loads high scores, sets up UI)
+        // Initialize player system (loads top 5 scores)
         await initPlayer();
         
-        // Setup game controller (connects UI to game logic)
-        setupGameController();
+        // Initialize game controller (connects UI to game logic)
+        setupGameController(); // Use the simple setup function
+        
+        // Also try the initialize function
+        await initializeGameController();
         
         // Setup event listeners
         setupEventListeners();
@@ -362,7 +346,7 @@ export async function initGame() {
         gameInitialized = true;
         
         console.log('✅ Game initialization complete!');
-        console.log('🎮 Ready to play! Enter your name and click Start Game.');
+        console.log('🎮 Ready to play! Click Start Game.');
         
         return true;
         
@@ -382,13 +366,12 @@ export function onBallLost() {
 
 export function onTileDestroyed(tile, points) {
     console.log(`💥 Tile destroyed: +${points} points`);
-    // Could add particle effects, score popup, etc.
 }
 
 export function onLevelComplete() {
     console.log('🎉 Level complete event');
     flashScreen('rgba(0, 255, 0, 0.3)', 300);
-    showMessage(`Level ${gameState.currentLevel} Complete!`, 0); // Don't auto-hide
+    showMessage(`Level ${gameState.currentLevel} Complete!`, 0);
 }
 
 export function onGameOver() {
@@ -415,11 +398,20 @@ export function getGameDebugInfo() {
 }
 
 // ========== AUTO INITIALIZATION ==========
-// Initialize the game when the DOM is loaded
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('📄 DOM loaded, initializing game...');
+    console.log('🔍 Testing button access...');
     
-    // Wait a bit for everything to settle
+    const testButton = document.getElementById('startGame');
+    console.log('🎮 Start button exists:', !!testButton);
+    
+    if (testButton) {
+        console.log('✅ Button found, adding test click listener...');
+        testButton.addEventListener('click', () => {
+            console.log('🎯 TEST CLICK WORKING!');
+        });
+    }
+    
     setTimeout(async () => {
         const success = await initGame();
         if (success) {

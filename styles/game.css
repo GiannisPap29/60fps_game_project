@@ -1,9 +1,9 @@
 /**
- * GAME.CSS - Main Game Styles
- * Core styles for our simple Arkanoid remake
+ * GAME.CSS - Minimal Game Styles
+ * Clean, simple styling for Arkanoid remake
  */
 
-/* ========== CSS RESET & FOUNDATION ========== */
+/* ========== RESET ========== */
 * {
     margin: 0;
     padding: 0;
@@ -16,130 +16,125 @@ html, body {
     overflow: hidden;
     background: #000;
     color: #fff;
-    font-family: 'Courier New', monospace;
+    font-family: Arial, sans-serif;
     font-size: 14px;
     user-select: none;
 }
 
-/* ========== MAIN LAYOUT ========== */
 body {
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background: linear-gradient(135deg, #001122, #002244);
 }
 
-/* ========== PLAYER SECTION (Menu) ========== */
+/* ========== MAIN MENU ========== */
 #playerSection {
     text-align: center;
-    background: rgba(0, 0, 0, 0.8);
-    padding: 40px;
-    border-radius: 15px;
-    border: 2px solid #333;
-    box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+    background: #222;
+    padding: 30px;
+    border-radius: 8px;
+    border: 1px solid #444;
     min-width: 400px;
 }
 
 #playerSection h1 {
-    color: #00ffff;
-    font-size: 36px;
-    font-weight: bold;
-    margin-bottom: 30px;
-    text-shadow: 0 0 10px #00ffff;
-    letter-spacing: 2px;
-}
-
-#playerInput {
-    margin-bottom: 30px;
-}
-
-#playerInput label {
-    display: block;
-    margin-bottom: 10px;
-    color: #ccc;
-    font-size: 16px;
-}
-
-#playerInput input {
-    width: 100%;
-    padding: 12px;
-    font-size: 16px;
-    background: rgba(0, 0, 0, 0.7);
-    border: 2px solid #555;
-    border-radius: 5px;
     color: #fff;
-    text-align: center;
-    font-family: 'Courier New', monospace;
+    font-size: 32px;
+    margin-bottom: 30px;
 }
 
-#playerInput input:focus {
-    outline: none;
-    border-color: #00ffff;
-    box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+
+
+/* ========== START GAME SECTION ========== */
+#gameStart {
+    margin-bottom: 30px;
 }
 
-#playerInput button {
-    margin-top: 15px;
-    padding: 12px 30px;
+#gameStart button {
+    padding: 12px 24px;
     font-size: 18px;
-    background: linear-gradient(45deg, #00aa00, #00ff00);
+    background: #0066cc;
     border: none;
-    border-radius: 5px;
-    color: #000;
-    font-weight: bold;
+    border-radius: 4px;
+    color: #fff;
     cursor: pointer;
-    font-family: 'Courier New', monospace;
-    transition: all 0.3s ease;
 }
 
-#playerInput button:hover {
-    background: linear-gradient(45deg, #00ff00, #00aa00);
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0, 255, 0, 0.4);
+#gameStart button:hover {
+    background: #0088ff;
 }
 
-/* ========== HIGH SCORE DISPLAY ========== */
-#playerScores {
+/* ========== TOP 5 HIGHSCORES ========== */
+#highscoresSection {
     margin-top: 20px;
 }
 
-#playerScores h3 {
-    color: #ffff00;
+#highscoresSection h3 {
+    color: #ccc;
     margin-bottom: 15px;
-    font-size: 18px;
-}
-
-.high-score-display {
-    background: rgba(0, 0, 0, 0.5);
-    padding: 15px;
-    border-radius: 10px;
-    border: 1px solid #555;
-}
-
-.high-score-title {
-    color: #ffff00;
     font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 8px;
 }
 
-.high-score-name {
-    color: #00ffff;
-    font-size: 20px;
-    font-weight: bold;
-    margin-bottom: 5px;
-}
-
-.high-score-points {
-    color: #00ff00;
-    font-size: 24px;
-    font-weight: bold;
-}
-
-.no-scores {
+.loading-scores {
+    padding: 15px;
+    text-align: center;
     color: #888;
-    font-style: italic;
+    background: #333;
+    border-radius: 4px;
+}
+
+.top-scores {
+    background: #333;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+.score-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid #444;
+}
+
+.score-entry:last-child {
+    border-bottom: none;
+}
+
+.score-entry.top-three {
+    background: #444;
+}
+
+.score-entry .rank {
+    min-width: 40px;
+    text-align: left;
+}
+
+.score-entry .name {
+    flex: 1;
+    text-align: left;
+    padding-left: 10px;
+}
+
+.score-entry .score {
+    min-width: 80px;
+    text-align: right;
+    font-weight: bold;
+    color: #ffff00;
+}
+
+.score-entry .time {
+    min-width: 50px;
+    text-align: right;
+    color: #ccc;
+    font-size: 12px;
+}
+
+.no-scores, .error-message {
+    padding: 20px;
+    text-align: center;
+    color: #888;
 }
 
 /* ========== GAME CONTAINER ========== */
@@ -147,11 +142,10 @@ body {
     position: relative;
     width: 1200px;
     height: 800px;
-    background: #000;
-    border: 3px solid #333;
-    border-radius: 10px;
+    background: #111;
+    border: 2px solid #333;
+    border-radius: 4px;
     overflow: hidden;
-    box-shadow: 0 0 50px rgba(0, 255, 255, 0.2);
 }
 
 /* ========== HUD ========== */
@@ -161,8 +155,8 @@ body {
     left: 0;
     right: 0;
     height: 50px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.7));
-    border-bottom: 2px solid #333;
+    background: #222;
+    border-bottom: 1px solid #333;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -172,32 +166,17 @@ body {
     z-index: 10;
 }
 
-#score {
-    color: #ffff00;
-    text-shadow: 0 0 5px #ffff00;
-}
-
-#lives {
-    color: #00ff00;
-    text-shadow: 0 0 5px #00ff00;
-}
-
-#level {
-    color: #00ffff;
-    text-shadow: 0 0 5px #00ffff;
-}
-
-#playerDisplay {
-    color: #fff;
-    font-size: 14px;
-}
+#score { color: #ffff00; }
+#lives { color: #00ff00; }
+#level { color: #00aaff; }
+#gameTime { color: #fff; }
 
 /* ========== GAME AREA ========== */
 #gameArea {
     position: relative;
     width: 100%;
     height: 100%;
-    background: linear-gradient(180deg, #001133, #000022);
+    background: #000;
 }
 
 /* ========== BALL ========== */
@@ -205,10 +184,8 @@ body {
     position: absolute;
     width: 16px;
     height: 16px;
-    background: radial-gradient(circle, #00ffff, #0088cc);
+    background: #00aaff;
     border-radius: 50%;
-    box-shadow: 0 0 10px #00ffff;
-    will-change: transform;
     z-index: 5;
 }
 
@@ -217,11 +194,8 @@ body {
     position: absolute;
     width: 120px;
     height: 20px;
-    background: linear-gradient(180deg, #00ff00, #00aa00);
-    border-radius: 10px;
-    box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
-    border: 2px solid #00cc00;
-    will-change: transform;
+    background: #00aa00;
+    border-radius: 4px;
     z-index: 5;
 }
 
@@ -235,96 +209,245 @@ body {
 
 .tile {
     position: absolute;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 3px;
-    transition: opacity 0.2s ease-out;
-    will-change: transform, opacity;
+    border: 1px solid #333;
+    border-radius: 2px;
 }
 
-/* Tile type styles - using colors from constants.js */
-.tile-weak {
-    background: #87CEEB; /* Light Blue */
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3);
+.tile-weak { background: #87CEEB; }
+.tile-normal { background: #FF8C00; }
+.tile-strong { background: #DC143C; }
+
+.tile-damaged-1 { opacity: 0.7; }
+.tile-damaged-2 { opacity: 0.5; }
+
+/* ========== MODALS ========== */
+#scoreSubmissionModal,
+#leaderboardModal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
 }
 
-.tile-normal {
-    background: #FF8C00; /* Orange */
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3);
+.modal-content {
+    background: #222;
+    padding: 30px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80%;
+    overflow-y: auto;
 }
 
-.tile-strong {
-    background: #DC143C; /* Red */
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.3);
+.modal-content h2 {
+    color: #fff;
+    margin-bottom: 20px;
+    text-align: center;
 }
 
-/* Damage states for strong tiles */
-.tile-damaged-1 {
-    opacity: 0.8;
-    filter: brightness(0.8);
+/* ========== SCORE SUBMISSION ========== */
+.final-stats {
+    margin-bottom: 20px;
 }
 
-.tile-damaged-2 {
-    opacity: 0.6;
-    filter: brightness(0.6);
+.stat {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.stat .label {
+    color: #ccc;
+}
+
+.stat .value {
+    color: #fff;
+    font-weight: bold;
+}
+
+.name-input-section {
+    text-align: center;
+}
+
+.name-input-section label {
+    display: block;
+    margin-bottom: 10px;
+    color: #ccc;
+}
+
+.name-input-section input {
+    width: 100%;
+    max-width: 300px;
+    padding: 10px;
+    border: 1px solid #666;
+    border-radius: 4px;
+    background: #333;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+.name-input-section input:focus {
+    outline: none;
+    border-color: #0088ff;
+}
+
+.name-input-section button {
+    padding: 10px 20px;
+    background: #0066cc;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+}
+
+.name-input-section button:hover {
+    background: #0088ff;
+}
+
+/* ========== LEADERBOARD ========== */
+.congrats-message {
+    text-align: center;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #333;
+    border-radius: 4px;
+}
+
+.leaderboard-table {
+    margin-bottom: 20px;
+}
+
+#leaderboardTable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#leaderboardTable th,
+#leaderboardTable td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid #444;
+}
+
+#leaderboardTable th {
+    background: #333;
+    color: #fff;
+    font-weight: bold;
+}
+
+#leaderboardTable .rank-cell { width: 60px; }
+#leaderboardTable .name-cell { width: 200px; }
+#leaderboardTable .score-cell { 
+    width: 120px; 
+    text-align: right;
+    color: #ffff00;
+    font-weight: bold;
+}
+#leaderboardTable .time-cell { 
+    width: 80px; 
+    text-align: right;
+    color: #ccc;
+}
+
+.player-score {
+    background: #444 !important;
+}
+
+.no-data,
+.error-cell {
+    text-align: center;
+    color: #888;
+    padding: 20px;
+}
+
+/* ========== PAGINATION ========== */
+#paginationControls {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+#paginationControls button {
+    padding: 8px 16px;
+    margin: 0 10px;
+    background: #444;
+    border: 1px solid #666;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+}
+
+#paginationControls button:hover:not(:disabled) {
+    background: #555;
+}
+
+#paginationControls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#pageInfo {
+    color: #ccc;
+}
+
+/* ========== MODAL ACTIONS ========== */
+.modal-actions {
+    text-align: center;
+}
+
+.modal-actions button {
+    padding: 10px 20px;
+    margin: 0 10px;
+    background: #0066cc;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+}
+
+.modal-actions button:hover {
+    background: #0088ff;
 }
 
 /* ========== GAME MESSAGES ========== */
-#gameMessages {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 100;
-}
-
 #gameMessages > div {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: rgba(0, 0, 0, 0.9);
+    background: #222;
     color: #fff;
-    padding: 30px 50px;
-    border-radius: 15px;
-    border: 2px solid #555;
+    padding: 20px 30px;
+    border-radius: 8px;
+    border: 1px solid #444;
     text-align: center;
-    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
-    pointer-events: auto;
+    z-index: 100;
 }
 
 #gameMessages h2 {
-    color: #00ffff;
-    font-size: 32px;
+    color: #fff;
     margin-bottom: 15px;
-    text-shadow: 0 0 10px #00ffff;
-}
-
-#gameMessages p {
-    font-size: 18px;
-    margin-bottom: 20px;
-    color: #ccc;
 }
 
 #gameMessages button {
-    padding: 12px 25px;
-    font-size: 16px;
-    background: linear-gradient(45deg, #0066cc, #0099ff);
-    border: none;
-    border-radius: 8px;
-    color: #fff;
-    font-weight: bold;
-    cursor: pointer;
+    padding: 10px 20px;
     margin: 0 10px;
-    font-family: 'Courier New', monospace;
-    transition: all 0.3s ease;
+    background: #0066cc;
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
 }
 
 #gameMessages button:hover {
-    background: linear-gradient(45deg, #0099ff, #0066cc);
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0, 153, 255, 0.4);
+    background: #0088ff;
 }
 
 /* ========== FPS COUNTER ========== */
@@ -333,58 +456,28 @@ body {
     bottom: 10px;
     right: 10px;
     background: rgba(0, 0, 0, 0.7);
-    color: #00ff00;
+    color: #0f0;
     padding: 5px 10px;
-    border-radius: 5px;
+    border-radius: 4px;
     font-size: 12px;
     font-family: monospace;
     z-index: 1000;
-    border: 1px solid #333;
 }
 
-/* ========== ANIMATIONS ========== */
-@keyframes pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-}
-
-/* Apply pulse to high score when updated */
-.high-score-display {
-    animation: pulse 2s ease-in-out;
-}
-
-/* ========== RESPONSIVE DESIGN ========== */
+/* ========== RESPONSIVE ========== */
 @media (max-width: 1300px) {
     #gameContainer {
         transform: scale(0.8);
-        transform-origin: center;
     }
 }
 
 @media (max-width: 1000px) {
     #gameContainer {
         transform: scale(0.6);
-        transform-origin: center;
     }
     
     #playerSection {
         min-width: 300px;
-        padding: 30px;
-    }
-    
-    #playerSection h1 {
-        font-size: 28px;
-    }
-}
-
-@media (max-width: 500px) {
-    #gameContainer {
-        transform: scale(0.4);
-        transform-origin: center;
-    }
-    
-    #playerSection {
-        min-width: 280px;
         padding: 20px;
     }
 }

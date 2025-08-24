@@ -1,10 +1,10 @@
 /**
  * RENDERING.JS - Rendering and Visual Updates
- * Handles all visual updates, DOM manipulation, and UI rendering
+ * Updated to handle game timer and new leaderboard UI elements
  */
 
 import { FRAME_RATE } from './constants.js';
-import { gameState, elements, updateFPS } from './gameState.js';
+import { gameState, elements, updateFPS, updateGameTimer } from './gameState.js';
 
 // ========== RENDER PERFORMANCE TRACKING ==========
 let lastFrameTime = 0;
@@ -14,13 +14,14 @@ let renderStats = {
     frameTime: 0,
     ballUpdates: 0,
     paddleUpdates: 0,
-    hudUpdates: 0
+    hudUpdates: 0,
+    timerUpdates: 0 // NEW
 };
 
 // ========== MAIN RENDER LOOP ==========
 export function render() {
     const currentTime = performance.now();
-    const deltaTime = (currentTime - lastFrameTime) / 1000; // Convert to seconds
+    const deltaTime = (currentTime - lastFrameTime) / 1000;
     lastFrameTime = currentTime;
     
     const renderStart = performance.now();
@@ -28,7 +29,7 @@ export function render() {
     // Update game elements
     updateBallPosition();
     updatePaddlePosition();
-    updateHUD();
+    updateHUD(); // Now includes timer
     
     // Calculate render performance
     renderStats.frameTime = performance.now() - renderStart;
@@ -41,10 +42,11 @@ export function render() {
         frameCount = 0;
         fpsUpdateTime = currentTime;
         
-        // Update render stats
+        // Reset render stats
         renderStats.ballUpdates = 0;
         renderStats.paddleUpdates = 0;
         renderStats.hudUpdates = 0;
+        renderStats.timerUpdates = 0;
     }
 }
 
@@ -53,7 +55,6 @@ function updateBallPosition() {
     if (!elements.ball) return;
     
     const ball = gameState.ball;
-    const renderStart = performance.now();
     
     // Update ball position using transform for better performance
     const x = Math.round(ball.x - ball.radius);
@@ -78,7 +79,6 @@ function updatePaddlePosition() {
     if (!elements.paddle) return;
     
     const paddle = gameState.paddle;
-    const renderStart = performance.now();
     
     // Update paddle position using transform
     const x = Math.round(paddle.x);
@@ -86,7 +86,7 @@ function updatePaddlePosition() {
     
     elements.paddle.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     
-    // Visual feedback for movement (could add trail effect here)
+    // Visual feedback for movement
     if (gameState.keys.size > 0) {
         elements.paddle.style.filter = 'brightness(1.1)';
     } else {
@@ -96,7 +96,7 @@ function updatePaddlePosition() {
     renderStats.paddleUpdates++;
 }
 
-// ========== HUD RENDERING ==========
+// ========== HUD RENDERING - UPDATED ==========
 function updateHUD() {
     const renderStart = performance.now();
     
@@ -128,12 +128,33 @@ function updateHUD() {
         elements.levelDisplay.textContent = `Level: ${gameState.currentLevel}`;
     }
     
-    // Update player name
-    if (elements.playerDisplay) {
-        elements.playerDisplay.textContent = `Player: ${gameState.playerName}`;
-    }
+    // Update game timer - NEW
+    updateGameTimerDisplay();
     
     renderStats.hudUpdates++;
+}
+
+// ========== GAME TIMER RENDERING - NEW ==========
+function updateGameTimerDisplay() {
+    if (!elements.gameTimeDisplay) return;
+    
+    // Update the game timer in gameState (this also updates the display)
+    updateGameTimer();
+    
+    // Add visual effects based on game time
+    const duration = gameState.gameDuration;
+    
+    if (duration > 300) { // 5 minutes
+        elements.gameTimeDisplay.style.color = '#ffaa44'; // Orange - getting long
+    } else if (duration > 600) { // 10 minutes  
+        elements.gameTimeDisplay.style.color = '#ff4444'; // Red - very long
+        elements.gameTimeDisplay.style.fontWeight = 'bold';
+    } else {
+        elements.gameTimeDisplay.style.color = '#ffffff'; // White - normal
+        elements.gameTimeDisplay.style.fontWeight = 'normal';
+    }
+    
+    renderStats.timerUpdates++;
 }
 
 // ========== SCREEN EFFECTS ==========
@@ -311,6 +332,22 @@ export function highlightTile(tile, color = '#ffffff', duration = 200) {
     }, duration);
 }
 
+// ========== TIMER-SPECIFIC VISUAL EFFECTS - NEW ==========
+export function showTimerMilestone(minutes) {
+    const messages = {
+        1: '⏱️ 1 minute played!',
+        5: '🕐 5 minutes - Getting serious!',
+        10: '🕙 10 minutes - Marathon mode!',
+        15: '🏃 15 minutes - Endurance master!'
+    };
+    
+    const message = messages[minutes];
+    if (message) {
+        showMessage(message, 2000, 'timer-milestone');
+        console.log(`⏱️ Timer milestone: ${minutes} minutes`);
+    }
+}
+
 // ========== GAME STATE VISUAL UPDATES ==========
 export function updateGameStateVisuals() {
     // Update based on current game state
@@ -332,7 +369,8 @@ export function updateGameStateVisuals() {
             break;
             
         case 'gameOver':
-            showGameOverMessage();
+            // No longer show game over message - score submission modal handles this
+            hideAllGameMessages();
             break;
     }
 }
@@ -355,10 +393,69 @@ function showLevelCompleteMessage() {
     }
 }
 
-function showGameOverMessage() {
-    if (elements.gameOverMsg) {
-        elements.gameOverMsg.style.display = 'block';
+// ========== MODAL VISUAL EFFECTS - NEW ==========
+export function animateModalEntry(modal) {
+    if (!modal) return;
+    
+    modal.style.opacity = '0';
+    modal.style.transform = 'scale(0.9)';
+    modal.style.display = 'flex';
+    
+    requestAnimationFrame(() => {
+        modal.style.transition = 'opacity 300ms ease-out, transform 300ms ease-out';
+        modal.style.opacity = '1';
+        modal.style.transform = 'scale(1)';
+    });
+}
+
+export function animateModalExit(modal, callback) {
+    if (!modal) {
+        if (callback) callback();
+        return;
     }
+    
+    modal.style.transition = 'opacity 300ms ease-in, transform 300ms ease-in';
+    modal.style.opacity = '0';
+    modal.style.transform = 'scale(0.9)';
+    
+    setTimeout(() => {
+        modal.style.display = 'none';
+        modal.style.transition = '';
+        modal.style.transform = '';
+        if (callback) callback();
+    }, 300);
+}
+
+// ========== LEADERBOARD VISUAL EFFECTS - NEW ==========
+export function highlightPlayerScore(row) {
+    if (!row) return;
+    
+    row.style.animation = 'pulse 2s ease-in-out 3';
+    row.style.backgroundColor = 'rgba(255, 255, 0, 0.1)';
+    
+    setTimeout(() => {
+        row.style.animation = '';
+        row.style.backgroundColor = '';
+    }, 6000);
+}
+
+export function animateScoreSubmission(button) {
+    if (!button) return;
+    
+    const originalText = button.textContent;
+    button.disabled = true;
+    
+    let dots = '';
+    const interval = setInterval(() => {
+        dots = dots.length >= 3 ? '' : dots + '.';
+        button.textContent = 'Submitting' + dots;
+    }, 500);
+    
+    return () => {
+        clearInterval(interval);
+        button.textContent = originalText;
+        button.disabled = false;
+    };
 }
 
 // ========== PERFORMANCE MONITORING ==========
@@ -366,7 +463,8 @@ export function getRenderStats() {
     return {
         ...renderStats,
         fps: gameState.fps,
-        frameTime: renderStats.frameTime.toFixed(2) + 'ms'
+        frameTime: renderStats.frameTime.toFixed(2) + 'ms',
+        gameDuration: gameState.gameDuration || 0
     };
 }
 
@@ -407,7 +505,17 @@ export function initRendering() {
     // Initial render
     render();
     
-    console.log('✅ Rendering system initialized');
+    // Setup timer milestone checking
+    let lastMinute = 0;
+    setInterval(() => {
+        const currentMinute = Math.floor(gameState.gameDuration / 60);
+        if (currentMinute > lastMinute && gameState.isPlaying) {
+            showTimerMilestone(currentMinute);
+            lastMinute = currentMinute;
+        }
+    }, 1000);
+    
+    console.log('✅ Rendering system initialized with timer support');
 }
 
 // ========== DEBUG RENDERING ==========
@@ -438,7 +546,8 @@ export function showDebugInfo(show = true) {
                     ballX: Math.round(gameState.ball.x),
                     ballY: Math.round(gameState.ball.y),
                     ballSpeed: Math.round(Math.sqrt(gameState.ball.vx * gameState.ball.vx + gameState.ball.vy * gameState.ball.vy)),
-                    activeTiles: gameState.activeBricks
+                    activeTiles: gameState.activeBricks,
+                    gameTime: Math.floor(gameState.gameDuration || 0)
                 };
                 
                 debugInfo.innerHTML = `
@@ -446,7 +555,8 @@ export function showDebugInfo(show = true) {
                     Frame: ${stats.frameTime}<br>
                     Ball: (${physicsStats.ballX}, ${physicsStats.ballY})<br>
                     Speed: ${physicsStats.ballSpeed}<br>
-                    Tiles: ${physicsStats.activeTiles}
+                    Tiles: ${physicsStats.activeTiles}<br>
+                    Time: ${physicsStats.gameTime}s
                 `;
             }, 100);
         }
