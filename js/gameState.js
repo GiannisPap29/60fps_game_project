@@ -36,7 +36,7 @@ export const gameState = {
         y: GAME_HEIGHT / 2,
         vx: BALL_SPEED * 0.7,   // Initial velocity X
         vy: -BALL_SPEED,        // Initial velocity Y (upward)
-        radius: 8 ,
+        radius: 8,
         stuck: true             // Ball starts stuck to paddle
     },
     
@@ -141,16 +141,32 @@ export function initElements() {
         elements.resumeBtn = document.getElementById('resumeGame');
         elements.quitBtn = document.getElementById('quitGame');
         
+        // Log which elements were found
+        console.log('📋 Element check:');
+        console.log('  playerSection:', !!elements.playerSection);
+        console.log('  gameContainer:', !!elements.gameContainer);
+        console.log('  playerNameInput:', !!elements.playerNameInput);
+        console.log('  startGameBtn:', !!elements.startGameBtn);
+        console.log('  ball:', !!elements.ball);
+        console.log('  paddle:', !!elements.paddle);
+        console.log('  bricksContainer:', !!elements.bricksContainer);
+        
         // Verify critical elements exist
         const criticalElements = [
             'playerSection', 'gameContainer', 'playerNameInput', 
             'startGameBtn', 'ball', 'paddle', 'bricksContainer'
         ];
         
+        const missingElements = [];
         for (let elemName of criticalElements) {
             if (!elements[elemName]) {
-                throw new Error(`Critical element missing: ${elemName}`);
+                missingElements.push(elemName);
             }
+        }
+        
+        if (missingElements.length > 0) {
+            console.error('❌ Missing critical elements:', missingElements);
+            throw new Error(`Critical elements missing: ${missingElements.join(', ')}`);
         }
         
         console.log('✅ All DOM elements initialized successfully');
@@ -171,9 +187,9 @@ export function resetGameState() {
     gameState.lives = INITIAL_LIVES;
     gameState.currentLevel = 1;
     gameState.levelsCompleted = 0;
-    gameState.isPlaying = false;
-    gameState.isPaused = false;
-    gameState.currentState = GAME_STATES.MENU;
+    gameState.isPlaying = false; // Will be set to true when game starts
+    gameState.isPaused = false;  // Make sure it's not paused
+    gameState.currentState = GAME_STATES.MENU; // Will be changed to PLAYING when game starts
     
     // Reset ball to center
     gameState.ball.x = GAME_WIDTH / 2;
@@ -200,22 +216,37 @@ export function resetGameState() {
         livesLost: 0,
         perfect: false
     };
+    
+    console.log('✅ Game state reset - ready for new game');
 }
 
 export function startNewGame(playerName) {
     console.log(`🎮 Starting new game for player: ${playerName}`);
     
+    if (!elements.playerSection || !elements.gameContainer) {
+        console.error('❌ Required DOM elements not found!');
+        return false;
+    }
+    
     resetGameState();
     gameState.playerName = playerName;
-    gameState.currentState = GAME_STATES.PLAYING;
+    gameState.currentState = GAME_STATES.PLAYING; // Should be PLAYING, not PAUSED
     gameState.isPlaying = true;
+    gameState.isPaused = false; // Make sure it's not paused
     gameState.levelStats.startTime = Date.now();
     
     // Show game, hide menu
+    console.log('🔄 Switching from menu to game view...');
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
     
-    console.log('✅ New game started');
+    // Make sure pause menu is hidden
+    if (elements.pauseMenu) {
+        elements.pauseMenu.style.display = 'none';
+    }
+    
+    console.log('✅ New game state set up successfully - PLAYING mode');
+    return true;
 }
 
 export function pauseGame() {

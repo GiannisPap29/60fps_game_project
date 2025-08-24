@@ -13,7 +13,7 @@ import {
 } from './constants.js';
 
 import { gameState, elements, loseLife } from './gameState.js';
-import { checkTileCollisions, hitTile } from './tiles.js';
+import { checkBallTileCollisions, hitTile } from './tiles.js';
 
 // ========== BALL PHYSICS ==========
 export function updateBallPhysics(deltaTime) {
@@ -194,7 +194,7 @@ function checkPaddleCollision() {
 
 function checkTileCollisions() {
     const ball = gameState.ball;
-    const hitTiles = checkTileCollisions(ball.x, ball.y, ball.radius);
+    const hitTiles = checkBallTileCollisions(ball.x, ball.y, ball.radius);
     
     if (hitTiles.length === 0) return false;
     

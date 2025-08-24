@@ -58,39 +58,50 @@ export async function loadLevel(levelNumber) {
 async function loadLevelFromFile(levelNumber) {
     try {
         const levelFileName = `level-${levelNumber.toString().padStart(2, '0')}.js`;
+        console.log(`📄 Attempting to load: /levels/${levelFileName}`);
+        
         const response = await fetch(`/levels/${levelFileName}`);
         
         if (!response.ok) {
-            console.log(`📄 Level file not found: ${levelFileName}`);
+            console.log(`📄 Level file not found: ${levelFileName} (${response.status})`);
             return null;
         }
         
         const moduleText = await response.text();
+        console.log(`📄 Level file loaded, size: ${moduleText.length} bytes`);
         
-        // Create a temporary script element to load the module
-        return new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.type = 'module';
-            script.textContent = `
-                ${moduleText}
-                // Send level data back to main thread
-                window.tempLevelData = levelData;
-            `;
+        // More robust parsing - try multiple approaches
+        let levelData = null;
+        
+        // Approach 1: Simple regex extraction
+        const levelDataMatch = moduleText.match(/export\s+const\s+levelData\s*=\s*(\[[\s\S]*?\]);/);
+        
+        if (levelDataMatch) {
+            const levelDataString = levelDataMatch[1];
+            console.log(`📊 Extracted level data: ${levelDataString.substring(0, 100)}...`);
             
-            script.onload = () => {
-                const data = window.tempLevelData;
-                delete window.tempLevelData;
-                document.head.removeChild(script);
-                resolve(data);
-            };
-            
-            script.onerror = () => {
-                document.head.removeChild(script);
-                reject(new Error(`Failed to load level module: ${levelFileName}`));
-            };
-            
-            document.head.appendChild(script);
-        });
+            try {
+                // Safe eval in controlled environment
+                levelData = Function('"use strict"; return (' + levelDataString + ')')();
+                console.log(`✅ Level data parsed successfully: ${levelData.length} rows`);
+                return levelData;
+            } catch (evalError) {
+                console.error(`❌ Failed to parse level data:`, evalError);
+            }
+        }
+        
+        // Approach 2: Try to extract manually if regex fails
+        console.log(`⚠️ Regex extraction failed, trying manual extraction`);
+        const lines = moduleText.split('\n');
+        const dataStartLine = lines.findIndex(line => line.includes('levelData'));
+        
+        if (dataStartLine !== -1) {
+            console.log(`📊 Found levelData at line ${dataStartLine + 1}`);
+            // For now, fall back to generated level
+            return null;
+        }
+        
+        return null;
         
     } catch (error) {
         console.log(`📄 Could not load level file for level ${levelNumber}:`, error);

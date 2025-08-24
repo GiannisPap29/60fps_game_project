@@ -4,7 +4,7 @@
  */
 
 import { PLAYER_CONFIG } from './constants.js';
-import { elements, gameState, startNewGame } from './gameState.js';
+import { elements, gameState } from './gameState.js';
 
 // ========== PLAYER DATA STORAGE ==========
 const STORAGE_KEYS = {
@@ -180,52 +180,6 @@ export function showNewHighScoreMessage() {
     }
 }
 
-// ========== EVENT HANDLERS ==========
-export function handleStartGame() {
-    if (!elements.playerNameInput) {
-        console.error('❌ Player name input not found');
-        return;
-    }
-    
-    const playerName = elements.playerNameInput.value;
-    const validation = validatePlayerName(playerName);
-    
-    if (!validation.valid) {
-        alert(validation.error);
-        elements.playerNameInput.focus();
-        return;
-    }
-    
-    const sanitizedName = validation.sanitized;
-    
-    // Save player name for next time
-    saveLastPlayer(sanitizedName);
-    
-    // Start the game
-    startNewGame(sanitizedName);
-    
-    console.log(`🎮 Game started for player: ${sanitizedName}`);
-}
-
-export async function handleGameEnd() {
-    const playerName = gameState.playerName;
-    const finalScore = gameState.score;
-    
-    console.log(`🏁 Game ended: ${playerName} scored ${finalScore} points`);
-    
-    // Check if it's a new high score
-    const isNewHighScore = await checkAndUpdateHighScore(playerName, finalScore);
-    
-    if (isNewHighScore) {
-        console.log('🏆 NEW HIGH SCORE!');
-    } else {
-        console.log('📊 Not a high score this time');
-    }
-    
-    // Always refresh the high score display
-    displayHighScore();
-}
-
 // ========== INITIALIZATION ==========
 export async function initPlayer() {
     console.log('👤 Initializing player system...');
@@ -236,23 +190,6 @@ export async function initPlayer() {
     
     // Display high score
     displayHighScore();
-    
-    // Setup event listeners
-    if (elements.startGameBtn) {
-        elements.startGameBtn.addEventListener('click', handleStartGame);
-    }
-    
-    if (elements.playerNameInput) {
-        // Allow Enter key to start game
-        elements.playerNameInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                handleStartGame();
-            }
-        });
-        
-        // Focus on the input field
-        elements.playerNameInput.focus();
-    }
     
     console.log('✅ Player system initialized');
 }

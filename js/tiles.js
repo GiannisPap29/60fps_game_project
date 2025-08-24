@@ -144,7 +144,7 @@ export function clearAllTiles() {
 }
 
 // ========== TILE HIT DETECTION ==========
-export function checkTileCollisions(ballX, ballY, ballRadius) {
+export function checkBallTileCollisions(ballX, ballY, ballRadius) {
     const hitTiles = [];
     
     for (let tile of gameState.bricks) {

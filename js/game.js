@@ -21,7 +21,8 @@ import {
     nextLevel
 } from './gameState.js';
 
-import { initPlayer, handleGameEnd } from './player.js';
+import { initPlayer } from './player.js';
+import { setupGameController, handleGameEnd } from './gameController.js';
 import { startLevel, checkLevelComplete, preloadLevels } from './levels.js';
 import { 
     updateBallPhysics, 
@@ -51,7 +52,10 @@ let keysPressed = new Set();
 
 // ========== MAIN GAME LOOP ==========
 function gameLoop(currentTime) {
-    if (!gameRunning) return;
+    if (!gameRunning) {
+        console.log('🛑 Game loop stopped');
+        return;
+    }
     
     // Calculate delta time (capped to prevent large jumps)
     const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30); // Max 30 FPS minimum
@@ -188,18 +192,19 @@ function setupEventListeners() {
     // Prevent context menu on right click
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     
-    // Handle window focus/blur for auto-pause
-    window.addEventListener('blur', () => {
-        if (gameState.currentState === GAME_STATES.PLAYING) {
-            pauseGame();
-            showMessage('Game Auto-Paused', 2000);
-        }
-    });
+    // Note: Removed auto-pause on window blur as it was causing issues
     
     console.log('✅ Event listeners set up');
 }
 
 function handleKeyDown(event) {
+    // Don't prevent input when user is typing in input fields
+    const activeElement = document.activeElement;
+    if (activeElement && activeElement.tagName === 'INPUT') {
+        console.log('🎮 Input field is active, allowing normal typing');
+        return; // Let the input field handle the typing
+    }
+    
     event.preventDefault();
     
     // Add to pressed keys
@@ -221,6 +226,12 @@ function handleKeyDown(event) {
 }
 
 function handleKeyUp(event) {
+    // Don't prevent input when user is typing in input fields
+    const activeElement = document.activeElement;
+    if (activeElement && activeElement.tagName === 'INPUT') {
+        return; // Let the input field handle the typing
+    }
+    
     event.preventDefault();
     
     // Remove from pressed keys
@@ -235,20 +246,25 @@ export async function startGame() {
         return false;
     }
     
-    console.log('🎮 Starting game...');
+    console.log('🎮 Starting game loop...');
     
     try {
-        // Load first level
+        // Load and start first level
+        console.log('📁 Loading first level...');
         const success = await startLevel(1);
         
         if (success) {
             // Reset ball to start position
             resetBallToStart();
             
+            console.log('⚽ Ball reset to start position');
+            
             // Start the game loop
             gameRunning = true;
             lastUpdateTime = performance.now();
-            gameLoop(lastUpdateTime);
+            animationFrameId = requestAnimationFrame(gameLoop);
+            
+            console.log('🔄 Game loop started');
             
             // Show start message
             showMessage('Game Started! Press SPACE to launch ball', 3000);
@@ -261,7 +277,7 @@ export async function startGame() {
         
     } catch (error) {
         console.error('❌ Error starting game:', error);
-        showMessage('Error starting game', 2000);
+        showMessage('Error starting game: ' + error.message, 3000);
         return false;
     }
 }
@@ -333,6 +349,9 @@ export async function initGame() {
         // Initialize player system (loads high scores, sets up UI)
         await initPlayer();
         
+        // Setup game controller (connects UI to game logic)
+        setupGameController();
+        
         // Setup event listeners
         setupEventListeners();
         
@@ -402,7 +421,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // Wait a bit for everything to settle
     setTimeout(async () => {
-        await initGame();
+        const success = await initGame();
+        if (success) {
+            console.log('✅ Game ready to start!');
+        } else {
+            console.error('❌ Game initialization failed!');
+        }
     }, 100);
 });
 

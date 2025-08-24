@@ -81,18 +81,8 @@ func main() {
 
 	// ========== START SERVER ==========
 	port := "8080"
-	fmt.Printf("🎯 ARKANOID REMAKE SERVER\n")
+	fmt.Printf("🎯 ARKANOID SERVER\n")
 	fmt.Printf("🚀 http://localhost:%s/game.html\n", port)
-	fmt.Printf("\n📁 File Structure:\n")
-	fmt.Printf("   ├── game.html\n")
-	fmt.Printf("   ├── highscore.json       # High score storage\n")
-	fmt.Printf("   ├── js/                  # JavaScript files\n")
-	fmt.Printf("   ├── styles/              # CSS files\n")
-	fmt.Printf("   └── levels/              # Level data\n")
-	fmt.Printf("\n🔗 API Endpoints:\n")
-	fmt.Printf("   📊 GET  /api/highscore        # Load high score\n")
-	fmt.Printf("   💾 POST /api/highscore        # Save high score\n")
-	fmt.Printf("   🗑️  DELETE /api/clear-highscore # Clear high score\n")
 	fmt.Printf("\n📋 High Score File: %s\n", HIGH_SCORE_FILE)
 
 	// Check if highscore.json exists, if not create it
@@ -157,7 +147,7 @@ func saveHighScore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fmt.Printf("💾 New high score saved: %s - %d points\n", newHighScore.Name, newHighScore.Score)
-
+	
 	// Return the saved high score
 	json.NewEncoder(w).Encode(newHighScore)
 }
@@ -188,7 +178,18 @@ func initHighScoreFile() {
 			fmt.Printf("📄 Created initial high score file: %s\n", HIGH_SCORE_FILE)
 		}
 	} else {
-		fmt.Printf("📄 High score file exists: %s\n", HIGH_SCORE_FILE)
+		// Check if existing file is valid
+		if _, err := readHighScoreFile(); err != nil {
+			fmt.Printf("⚠️ Existing high score file is corrupted, recreating...\n")
+			emptyScore := HighScore{Name: "", Score: 0, Date: ""}
+			if err := writeHighScoreFile(emptyScore); err != nil {
+				fmt.Printf("⚠️ Could not recreate high score file: %v\n", err)
+			} else {
+				fmt.Printf("📄 Recreated high score file: %s\n", HIGH_SCORE_FILE)
+			}
+		} else {
+			fmt.Printf("📄 High score file is valid: %s\n", HIGH_SCORE_FILE)
+		}
 	}
 }
 
@@ -200,8 +201,18 @@ func readHighScoreFile() (HighScore, error) {
 		return highScore, err
 	}
 
+	// Check if file is empty
+	if len(data) == 0 {
+		fmt.Printf("📄 High score file is empty, initializing...\n")
+		return HighScore{Name: "", Score: 0, Date: ""}, nil
+	}
+
 	if err := json.Unmarshal(data, &highScore); err != nil {
-		return highScore, err
+		fmt.Printf("⚠️ Corrupted high score file, recreating...\n")
+		// If JSON is corrupted, create a new empty high score
+		emptyScore := HighScore{Name: "", Score: 0, Date: ""}
+		writeHighScoreFile(emptyScore)
+		return emptyScore, nil
 	}
 
 	return highScore, nil

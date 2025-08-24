@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2B1810">
     <title>Arkanoid Remake - Retro Brick Breaker</title>
     
     <!-- CSS Files -->
@@ -12,7 +13,7 @@
 <body>
     <!-- Player Name Input Section -->
     <div id="playerSection">
-        <h1>Arkanoid</h1>
+        <h1>Arkanoid Remake</h1>
         <div id="playerInput">
             <label for="playerName">Enter Your Name:</label>
             <input type="text" id="playerName" placeholder="Player Name" maxlength="20">
@@ -68,14 +69,15 @@
         <div id="fps">FPS: 60</div>
     </div>
 
-    <!-- JavaScript Files -->
-    <script src="js/constants.js"></script>
-    <script src="js/gameState.js"></script>
-    <script src="js/player.js"></script>
-    <script src="js/tiles.js"></script>
-    <script src="js/levels.js"></script>
-    <script src="js/physics.js"></script>
-    <script src="js/rendering.js"></script>
-    <script src="js/game.js"></script>
+    <!-- JavaScript Files - Load as ES6 Modules -->
+    <script type="module" src="js/constants.js"></script>
+    <script type="module" src="js/gameState.js"></script>
+    <script type="module" src="js/player.js"></script>
+    <script type="module" src="js/gameController.js"></script>
+    <script type="module" src="js/tiles.js"></script>
+    <script type="module" src="js/levels.js"></script>
+    <script type="module" src="js/physics.js"></script>
+    <script type="module" src="js/rendering.js"></script>
+    <script type="module" src="js/game.js"></script>
 </body>
 </html>
