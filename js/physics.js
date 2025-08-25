@@ -1,6 +1,7 @@
 /**
- * PHYSICS.JS - Physics and Collision System
- * Handles ball physics, paddle movement, and collision detection
+ * PHYSICS.JS - Physics and Collision System (UPDATED)
+ * Now uses centralized InputManager instead of direct gameState.keys access
+ * Added input validation and safety checks
  */
 
 import { 
@@ -8,16 +9,51 @@ import {
     GAME_HEIGHT, 
     HUD_HEIGHT,
     BALL_MIN_SPEED,
-    BALL_MAX_SPEED,
-    KEYS 
+    BALL_MAX_SPEED
 } from './constants.js';
 
+import InputManager from './inputManager.js';
 import { gameState, elements, loseLife } from './gameState.js';
 import { checkBallTileCollisions, hitTile } from './tiles.js';
 
-// ========== BALL PHYSICS ==========
+// ========== PHYSICS VALIDATION ==========
+function validateDeltaTime(deltaTime) {
+    // Prevent huge jumps that could break physics
+    if (!deltaTime || isNaN(deltaTime) || deltaTime <= 0) {
+        return 1/60; // Default to 60 FPS frame time
+    }
+    
+    // Cap maximum delta time to prevent tunneling
+    return Math.min(deltaTime, 1/30); // Max 30 FPS (33ms)
+}
+
+function validateBallState(ball) {
+    // Check for NaN values that could break rendering
+    if (isNaN(ball.x) || isNaN(ball.y) || isNaN(ball.vx) || isNaN(ball.vy)) {
+        console.error('❌ Ball state corrupted, resetting...');
+        resetBallToStart();
+        return false;
+    }
+    
+    // Check for infinite values
+    if (!isFinite(ball.x) || !isFinite(ball.y) || !isFinite(ball.vx) || !isFinite(ball.vy)) {
+        console.error('❌ Ball has infinite values, resetting...');
+        resetBallToStart();
+        return false;
+    }
+    
+    return true;
+}
+
+// ========== BALL PHYSICS (IMPROVED) ==========
 export function updateBallPhysics(deltaTime) {
+    deltaTime = validateDeltaTime(deltaTime);
     const ball = gameState.ball;
+    
+    // Validate ball state before physics update
+    if (!validateBallState(ball)) {
+        return; // Ball was reset due to corruption
+    }
     
     // If ball is stuck to paddle, move with paddle
     if (ball.stuck) {
@@ -57,8 +93,10 @@ export function launchBall() {
     const ball = gameState.ball;
     
     if (ball.stuck) {
-        // Launch ball at an angle
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.5; // Roughly upward with some variation
+        // Launch ball at an angle with slight randomization
+        const baseAngle = -Math.PI / 2; // Straight up
+        const randomVariation = (Math.random() - 0.5) * 0.5; // ±14 degrees
+        const angle = baseAngle + randomVariation;
         const speed = 400; // Initial launch speed
         
         ball.vx = Math.cos(angle) * speed;
@@ -69,19 +107,18 @@ export function launchBall() {
     }
 }
 
-// ========== PADDLE PHYSICS ==========
+// ========== PADDLE PHYSICS (UPDATED INPUT) ==========
 export function updatePaddlePhysics(deltaTime) {
+    deltaTime = validateDeltaTime(deltaTime);
     const paddle = gameState.paddle;
     let moved = false;
     
-    // Handle input
-    if (gameState.keys.has(KEYS.LEFT) || gameState.keys.has(KEYS.A)) {
-        paddle.x -= paddle.speed * deltaTime;
-        moved = true;
-    }
+    // Use InputManager instead of direct gameState.keys access
+    const horizontalInput = InputManager.getHorizontalInput();
     
-    if (gameState.keys.has(KEYS.RIGHT) || gameState.keys.has(KEYS.D)) {
-        paddle.x += paddle.speed * deltaTime;
+    if (horizontalInput !== 0) {
+        // Move paddle based on input (-1 = left, 1 = right)
+        paddle.x += horizontalInput * paddle.speed * deltaTime;
         moved = true;
     }
     
@@ -98,14 +135,19 @@ export function updatePaddlePhysics(deltaTime) {
     }
 }
 
-// ========== COLLISION DETECTION ==========
+// ========== COLLISION DETECTION (IMPROVED) ==========
 export function checkAllCollisions() {
-    if (gameState.ball.stuck) return;
+    if (gameState.ball.stuck) return false;
     
     const ball = gameState.ball;
     let collisionOccurred = false;
     
-    // Check wall collisions first
+    // Validate ball position before collision checks
+    if (!validateBallState(ball)) {
+        return false;
+    }
+    
+    // Check wall collisions first (most common)
     if (checkWallCollisions()) {
         collisionOccurred = true;
     }
@@ -115,7 +157,7 @@ export function checkAllCollisions() {
         collisionOccurred = true;
     }
     
-    // Check tile collisions
+    // Check tile collisions (most expensive, do last)
     if (checkTileCollisions()) {
         collisionOccurred = true;
     }
@@ -151,11 +193,11 @@ function checkWallCollisions() {
         console.log('🏀 Ball hit top wall');
     }
     
-    // Bottom wall (ball lost)
-    if (ball.y - ball.radius > GAME_HEIGHT) {
+    // Bottom wall (ball lost) - moved this check to be more precise
+    if (ball.y + ball.radius > GAME_HEIGHT) {
         console.log('💔 Ball lost - hit bottom wall');
         handleBallLost();
-        return true;
+        return true; // Return immediately to prevent further processing
     }
     
     return collision;
@@ -165,25 +207,46 @@ function checkPaddleCollision() {
     const ball = gameState.ball;
     const paddle = gameState.paddle;
     
-    // Simple AABB collision check
-    if (ball.x + ball.radius >= paddle.x && 
-        ball.x - ball.radius <= paddle.x + paddle.width &&
-        ball.y + ball.radius >= paddle.y &&
-        ball.y - ball.radius <= paddle.y + paddle.height) {
+    // Enhanced AABB collision check with velocity consideration
+    const ballLeft = ball.x - ball.radius;
+    const ballRight = ball.x + ball.radius;
+    const ballTop = ball.y - ball.radius;
+    const ballBottom = ball.y + ball.radius;
+    
+    const paddleLeft = paddle.x;
+    const paddleRight = paddle.x + paddle.width;
+    const paddleTop = paddle.y;
+    const paddleBottom = paddle.y + paddle.height;
+    
+    // Check if ball is colliding with paddle
+    if (ballRight >= paddleLeft && 
+        ballLeft <= paddleRight &&
+        ballBottom >= paddleTop &&
+        ballTop <= paddleBottom &&
+        ball.vy > 0) { // Only hit paddle when ball is moving down
         
-        // Ball is hitting paddle
-        ball.y = paddle.y - ball.radius; // Place ball just above paddle
+        // Position ball just above paddle
+        ball.y = paddleTop - ball.radius;
         
         // Calculate hit position on paddle (-1 to 1, where 0 is center)
-        const hitPos = (ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+        const paddleCenter = paddle.x + paddle.width / 2;
+        const hitPos = (ball.x - paddleCenter) / (paddle.width / 2);
         
-        // Apply spin based on hit position
-        const maxSpin = 200; // Maximum horizontal velocity from spin
-        ball.vx = hitPos * maxSpin + ball.vx * 0.3; // Mix current velocity with new spin
-        ball.vy = -Math.abs(ball.vy); // Ensure ball goes upward
+        // Apply enhanced spin based on hit position and paddle movement
+        const maxSpin = 300; // Maximum horizontal velocity from spin
+        const paddleInfluence = InputManager.getHorizontalInput() * 100; // Paddle movement influence
+        
+        // Mix spin, current velocity, and paddle movement
+        ball.vx = (hitPos * maxSpin) + (ball.vx * 0.3) + paddleInfluence;
+        ball.vy = -Math.abs(ball.vy * 1.02); // Slight speed increase + ensure upward movement
         
         // Add slight randomization to prevent repetitive patterns
         ball.vx += (Math.random() - 0.5) * 50;
+        
+        // Ensure ball doesn't get stuck in paddle
+        if (Math.abs(ball.vy) < 100) {
+            ball.vy = ball.vy > 0 ? 100 : -100;
+        }
         
         console.log(`🏓 Ball hit paddle at position ${hitPos.toFixed(2)} (spin applied)`);
         return true;
@@ -198,7 +261,7 @@ function checkTileCollisions() {
     
     if (hitTiles.length === 0) return false;
     
-    // Handle collision with first tile hit
+    // Handle collision with first tile hit (could be enhanced for multiple tiles)
     const tile = hitTiles[0];
     const hitResult = hitTile(tile);
     
@@ -213,7 +276,7 @@ function checkTileCollisions() {
 }
 
 function reflectBallFromTile(ball, tile) {
-    // Calculate which side of the tile the ball hit
+    // Enhanced collision reflection with better side detection
     const ballCenterX = ball.x;
     const ballCenterY = ball.y;
     
@@ -222,13 +285,7 @@ function reflectBallFromTile(ball, tile) {
     const tileTop = tile.y;
     const tileBottom = tile.y + tile.height;
     
-    // Determine collision side based on ball's previous position
-    const fromLeft = ballCenterX < tileLeft;
-    const fromRight = ballCenterX > tileRight;
-    const fromTop = ballCenterY < tileTop;
-    const fromBottom = ballCenterY > tileBottom;
-    
-    // Calculate overlap distances
+    // Calculate overlap distances more precisely
     const overlapLeft = (ball.x + ball.radius) - tileLeft;
     const overlapRight = tileRight - (ball.x - ball.radius);
     const overlapTop = (ball.y + ball.radius) - tileTop;
@@ -237,11 +294,12 @@ function reflectBallFromTile(ball, tile) {
     // Find minimum overlap to determine collision side
     const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
     
+    // Reflect based on collision side
     if (minOverlap === overlapLeft || minOverlap === overlapRight) {
         // Horizontal collision
         ball.vx = -ball.vx;
         
-        // Move ball out of tile
+        // Move ball out of tile with safety margin
         if (minOverlap === overlapLeft) {
             ball.x = tileLeft - ball.radius - 1;
         } else {
@@ -253,7 +311,7 @@ function reflectBallFromTile(ball, tile) {
         // Vertical collision
         ball.vy = -ball.vy;
         
-        // Move ball out of tile
+        // Move ball out of tile with safety margin
         if (minOverlap === overlapTop) {
             ball.y = tileTop - ball.radius - 1;
         } else {
@@ -263,12 +321,15 @@ function reflectBallFromTile(ball, tile) {
         console.log('🏀 Vertical bounce');
     }
     
-    // Add slight randomization to prevent endless loops
-    ball.vx += (Math.random() - 0.5) * 30;
-    ball.vy += (Math.random() - 0.5) * 30;
+    // Add slight randomization to prevent endless loops (reduced from original)
+    ball.vx += (Math.random() - 0.5) * 20;
+    ball.vy += (Math.random() - 0.5) * 20;
+    
+    // Ensure minimum speed after collision
+    enforceSpeedLimits();
 }
 
-// ========== BALL MANAGEMENT ==========
+// ========== BALL MANAGEMENT (IMPROVED) ==========
 function handleBallLost() {
     console.log('💔 Ball lost!');
     
@@ -294,31 +355,47 @@ export function resetBallToStart() {
     ball.y = paddle.y - ball.radius - 5;
     ball.stuck = true;
     
-    // Reset velocity
+    // Reset velocity to safe values
     ball.vx = 0;
     ball.vy = 0;
     
     console.log('🔄 Ball reset to start position');
 }
 
-// ========== INPUT HANDLING ==========
+// ========== INPUT HANDLING (UPDATED) ==========
 export function handlePhysicsInput() {
-    // Launch ball with spacebar
-    if (gameState.keys.has(KEYS.SPACE)) {
+    // Launch ball with spacebar - now uses InputManager
+    if (InputManager.isLaunchPressed()) {
         if (gameState.ball.stuck) {
+            console.log('🚀 Space pressed - launching ball!');
             launchBall();
+        } else {
+            console.log('🎾 Space pressed but ball already launched');
         }
     }
 }
 
-// ========== PHYSICS UTILITIES ==========
+// ========== PHYSICS UTILITIES (ENHANCED) ==========
 export function getBallSpeed() {
     const ball = gameState.ball;
     return Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
 }
 
+export function setBallSpeed(newSpeed) {
+    const ball = gameState.ball;
+    const currentSpeed = getBallSpeed();
+    
+    if (currentSpeed > 0) {
+        const speedRatio = newSpeed / currentSpeed;
+        ball.vx *= speedRatio;
+        ball.vy *= speedRatio;
+        console.log(`⚡ Ball speed set to ${newSpeed}`);
+    }
+}
+
 export function setPaddlePosition(x) {
-    gameState.paddle.x = Math.max(0, Math.min(x, GAME_WIDTH - gameState.paddle.width));
+    const clampedX = Math.max(0, Math.min(x, GAME_WIDTH - gameState.paddle.width));
+    gameState.paddle.x = clampedX;
     
     // Move ball if it's stuck to paddle
     if (gameState.ball.stuck) {
@@ -331,8 +408,53 @@ export function getBallAngle() {
     return Math.atan2(ball.vy, ball.vx);
 }
 
-// ========== DEBUG FUNCTIONS ==========
+export function addBallSpin(spinAmount) {
+    const ball = gameState.ball;
+    ball.vx += spinAmount;
+    
+    // Keep speed within limits
+    enforceSpeedLimits();
+}
+
+// ========== PHYSICS STATE MANAGEMENT ==========
+export function getPhysicsState() {
+    return {
+        ball: { ...gameState.ball },
+        paddle: { ...gameState.paddle },
+        ballSpeed: getBallSpeed(),
+        ballAngle: getBallAngle()
+    };
+}
+
+export function validatePhysicsState() {
+    const ball = gameState.ball;
+    const paddle = gameState.paddle;
+    
+    const issues = [];
+    
+    // Check ball state
+    if (!validateBallState(ball)) {
+        issues.push('Ball state corrupted');
+    }
+    
+    // Check paddle bounds
+    if (paddle.x < 0 || paddle.x > GAME_WIDTH - paddle.width) {
+        issues.push('Paddle out of bounds');
+        setPaddlePosition(Math.max(0, Math.min(paddle.x, GAME_WIDTH - paddle.width)));
+    }
+    
+    // Check ball bounds (but don't auto-fix, let collision system handle)
+    if (ball.x < 0 || ball.x > GAME_WIDTH || ball.y < 0) {
+        issues.push('Ball in unusual position');
+    }
+    
+    return issues;
+}
+
+// ========== DEBUG FUNCTIONS (ENHANCED) ==========
 export function getPhysicsDebugInfo() {
+    const validationIssues = validatePhysicsState();
+    
     return {
         ballPosition: { x: gameState.ball.x, y: gameState.ball.y },
         ballVelocity: { vx: gameState.ball.vx, vy: gameState.ball.vy },
@@ -340,7 +462,17 @@ export function getPhysicsDebugInfo() {
         ballAngle: getBallAngle() * 180 / Math.PI, // Convert to degrees
         ballStuck: gameState.ball.stuck,
         paddlePosition: { x: gameState.paddle.x, y: gameState.paddle.y },
-        activeKeys: Array.from(gameState.keys)
+        inputState: {
+            horizontalInput: InputManager.getHorizontalInput(),
+            launchPressed: InputManager.isLaunchPressed(),
+            pressedKeys: InputManager.getPressedKeys()
+        },
+        validationIssues: validationIssues,
+        speedLimits: {
+            min: BALL_MIN_SPEED,
+            max: BALL_MAX_SPEED,
+            current: getBallSpeed()
+        }
     };
 }
 

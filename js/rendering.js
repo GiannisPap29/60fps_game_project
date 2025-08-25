@@ -1,9 +1,10 @@
 /**
- * RENDERING.JS - Optimized for Maximum FPS
- * Removed all unnecessary features, kept only essential rendering
+ * RENDERING.JS - Optimized for Maximum FPS (UPDATED)
+ * Now works with UIController for HUD updates
+ * Removed duplicate UI update code - now handled by UIController
  */
 
-import { gameState, elements, updateFPS, updateGameTimer } from './gameState.js';
+import { gameState, elements, updateFPS } from './gameState.js';
 
 // ========== OPTIMIZED RENDER STATE ==========
 let lastFrameTime = 0;
@@ -13,19 +14,11 @@ let fpsUpdateTime = 0;
 // Cache DOM elements for faster access
 let ballElement = null;
 let paddleElement = null;
-let scoreElement = null;
-let livesElement = null;
-let levelElement = null;
-let timeElement = null;
 
 // Cache previous values to avoid unnecessary DOM updates
 let lastBallX = -1;
 let lastBallY = -1;
 let lastPaddleX = -1;
-let lastScore = -1;
-let lastLives = -1;
-let lastLevel = -1;
-let lastTime = '';
 
 // ========== MAIN RENDER LOOP - OPTIMIZED ==========
 export function render() {
@@ -40,10 +33,12 @@ export function render() {
         fpsUpdateTime = currentTime;
     }
     
-    // Core rendering - only what's needed
+    // Core rendering - only what's needed for 60 FPS
     updateBallPosition();
     updatePaddlePosition();
-    updateHUD();
+    
+    // Note: HUD updates are now handled by UIController.updateLoop()
+    // This separation prevents duplicate updates and improves performance
     
     lastFrameTime = currentTime;
 }
@@ -78,60 +73,7 @@ function updatePaddlePosition() {
     }
 }
 
-// ========== OPTIMIZED HUD UPDATES ==========
-function updateHUD() {
-    // Update score - only if changed
-    if (gameState.score !== lastScore) {
-        if (scoreElement) {
-            scoreElement.textContent = `Score: ${gameState.score.toLocaleString()}`;
-        }
-        lastScore = gameState.score;
-    }
-    
-    // Update lives - only if changed
-    if (gameState.lives !== lastLives) {
-        if (livesElement) {
-            livesElement.textContent = `Lives: ${gameState.lives}`;
-            
-            // Simple color coding for lives
-            if (gameState.lives <= 1) {
-                livesElement.style.color = '#ff4444';
-            } else if (gameState.lives <= 2) {
-                livesElement.style.color = '#ffaa44';
-            } else {
-                livesElement.style.color = '#44ff44';
-            }
-        }
-        lastLives = gameState.lives;
-    }
-    
-    // Update level - only if changed
-    if (gameState.currentLevel !== lastLevel) {
-        if (levelElement) {
-            levelElement.textContent = `Level: ${gameState.currentLevel}`;
-        }
-        lastLevel = gameState.currentLevel;
-    }
-    
-    // Update timer - check every frame but only update DOM if changed
-    updateGameTimer(); // This updates gameState.gameDuration
-    const currentTime = getFormattedTime();
-    if (currentTime !== lastTime) {
-        if (timeElement) {
-            timeElement.textContent = `Time: ${currentTime}`;
-        }
-        lastTime = currentTime;
-    }
-}
-
-function getFormattedTime() {
-    const duration = gameState.gameDuration || 0;
-    const minutes = Math.floor(duration / 60);
-    const seconds = duration % 60;
-    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-}
-
-// ========== ESSENTIAL VISUAL EFFECTS ONLY ==========
+// ========== VISUAL EFFECTS (UNCHANGED) ==========
 export function flashScreen(color = 'rgba(255, 255, 255, 0.3)', duration = 150) {
     if (!elements.gameContainer) return;
     
@@ -237,35 +179,9 @@ export function showMessage(text, duration = 2000) {
     return message;
 }
 
-// ========== SIMPLE GAME STATE VISUALS ==========
-export function updateGameStateVisuals() {
-    switch (gameState.currentState) {
-        case 'paused':
-            if (elements.pauseMenu) {
-                elements.pauseMenu.style.display = 'block';
-            }
-            break;
-            
-        case 'levelComplete':
-            if (elements.levelCompleteMsg) {
-                elements.levelCompleteMsg.style.display = 'block';
-            }
-            break;
-            
-        case 'gameOver':
-            if (elements.gameOverMsg) {
-                elements.gameOverMsg.style.display = 'block';
-            }
-            break;
-            
-        default:
-            // Hide all messages for playing/menu states
-            if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
-            if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
-            if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
-            break;
-    }
-}
+// ========== REMOVED: updateGameStateVisuals ==========
+// This function has been moved to UIController to prevent duplicate UI updates
+// and improve separation of concerns
 
 // ========== INITIALIZATION - CACHE DOM ELEMENTS ==========
 export function initRendering() {
@@ -274,10 +190,6 @@ export function initRendering() {
     // Cache DOM elements for faster access
     ballElement = elements.ball;
     paddleElement = elements.paddle;
-    scoreElement = elements.scoreDisplay;
-    livesElement = elements.livesDisplay;
-    levelElement = elements.levelDisplay;
-    timeElement = elements.gameTimeDisplay;
     
     // Enable GPU acceleration for moving elements
     if (ballElement) {
@@ -298,10 +210,21 @@ export function initRendering() {
     lastBallX = -1;
     lastBallY = -1;
     lastPaddleX = -1;
-    lastScore = -1;
-    lastLives = -1;
-    lastLevel = -1;
-    lastTime = '';
     
     console.log('✅ Optimized rendering system initialized');
+}
+
+// ========== PERFORMANCE HELPERS ==========
+export function getRenderingDebugInfo() {
+    return {
+        fps: Math.round(1000 / (performance.now() - lastFrameTime)),
+        frameCount: frameCount,
+        ballCached: !!ballElement,
+        paddleCached: !!paddleElement,
+        lastPositions: {
+            ballX: lastBallX,
+            ballY: lastBallY,
+            paddleX: lastPaddleX
+        }
+    };
 }

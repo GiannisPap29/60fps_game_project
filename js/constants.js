@@ -50,9 +50,9 @@ export const BRICK_START_Y = 80;    // Top margin (below HUD)
 
 // ========== BALL PROPERTIES ==========
 export const BALL_RADIUS = 8;
-export const BALL_SPEED = 400;      // Pixels per second
-export const BALL_MIN_SPEED = 300;
-export const BALL_MAX_SPEED = 800;
+export const BALL_SPEED = 200;      // Pixels per second
+export const BALL_MIN_SPEED = 100;
+export const BALL_MAX_SPEED = 400;
 
 // ========== PADDLE PROPERTIES ==========
 export const PADDLE_WIDTH = 120;
@@ -74,7 +74,7 @@ export const KEYS = {
     RIGHT: 'ArrowRight',
     A: 'KeyA',
     D: 'KeyD',
-    SPACE: 'Space',
+    SPACE: 'Space',         
     ESCAPE: 'Escape',
     ENTER: 'Enter'
 };

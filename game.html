@@ -13,7 +13,7 @@
 <body>
     <!-- Player Section - Enter name and start game -->
     <div id="playerSection">
-        <h1>Arkanoid : "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
+        <h1>Arkanoid: "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
              Break through the barriers to escape each sector. <br> 
              Good luck — the galaxy is counting on you!"
         </h1>
@@ -21,8 +21,8 @@
         <!-- Player Name Input - REQUIRED AT START -->
         <div id="playerInput">
             <label for="playerNameInput">Enter Your Name:</label>
-            <input type="text" id="playerNameInput" placeholder="Player Name" maxlength="20">
-            <button id="startGame">Start Game</button>
+            <input type="text" id="playerNameInput" placeholder="Player Name" maxlength="20" data-game-input>
+            <button id="startGame" data-action="startGame">Start Game</button>
         </div>
         
         <!-- Top 5 Highscores Display -->
@@ -67,15 +67,15 @@
                 <h2>Game Over</h2>
                 <p>Final Score: <span id="finalScore">0</span></p>
                 <div class="game-over-buttons">
-                    <button id="playAgainBtn">Play Again</button>
-                    <button id="quitToMenuBtn">Quit to Menu</button>
+                    <button id="playAgainBtn" data-action="playAgain">Play Again</button>
+                    <button id="quitToMenuBtn" data-action="quitGame">Quit to Menu</button>
                 </div>
             </div>
             
             <div id="pauseMenu" style="display: none;">
                 <h2>Game Paused</h2>
-                <button id="resumeGame">Resume</button>
-                <button id="quitGame">Quit to Menu</button>
+                <button id="resumeGame" data-action="resumeGame">Resume</button>
+                <button id="quitGame" data-action="quitGame">Quit to Menu</button>
             </div>
         </div>
 
@@ -85,9 +85,10 @@
 
     <!-- JavaScript Files - Load as ES6 Modules -->
     <script type="module" src="js/constants.js"></script>
+    <script type="module" src="js/inputManager.js"></script>
     <script type="module" src="js/gameState.js"></script>
     <script type="module" src="js/player.js"></script>
-    <script type="module" src="js/gameController.js"></script>
+    <script type="module" src="js/uiController.js"></script>
     <script type="module" src="js/tiles.js"></script>
     <script type="module" src="js/levels.js"></script>
     <script type="module" src="js/physics.js"></script>

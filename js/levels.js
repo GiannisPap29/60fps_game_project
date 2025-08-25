@@ -1,13 +1,13 @@
 /**
- * LEVELS.JS - Simplified Level Management
- * Load from files but remove all the overcomplexity
+ * LEVELS.JS - Level Management (UPDATED)
+ * Now uses events for UI communication instead of direct calls
  */
 
 import { TILE_TYPES, SCORING } from './constants.js';
 import { gameState, elements, levelComplete, addScore } from './gameState.js';
 import { createTileGrid, clearAllTiles, isLevelComplete, validateLevelData } from './tiles.js';
 
-// ========== SIMPLE LEVEL LOADING ==========
+// ========== LEVEL LOADING ==========
 export async function loadLevel(levelNumber) {
     console.log(`📄 Loading level ${levelNumber}...`);
     
@@ -105,7 +105,7 @@ export async function startLevel(levelNumber) {
         gameState.levelStats.livesLost = 0;
         gameState.levelStats.perfect = false;
         
-        // Update UI
+        // Update UI display
         updateLevelDisplay();
         
         console.log(`✅ Level ${levelNumber} started with ${tiles.length} tiles`);
@@ -131,8 +131,19 @@ export function checkLevelComplete() {
         // Update level stats
         gameState.levelStats.endTime = Date.now();
         
-        // Trigger level complete state
+        // Trigger level complete state (this will handle UI display)
         levelComplete();
+        
+        // Emit event for UI controller
+        const event = new CustomEvent('levelComplete', {
+            detail: {
+                level: gameState.currentLevel,
+                bonus: bonus,
+                perfect: gameState.levelStats.perfect,
+                score: gameState.score
+            }
+        });
+        document.dispatchEvent(event);
         
         return true;
     }
@@ -165,11 +176,8 @@ export async function nextLevel() {
     const success = await startLevel(nextLevelNumber);
     
     if (success) {
-        // Hide level complete message
-        if (elements.levelCompleteMsg) {
-            elements.levelCompleteMsg.style.display = 'none';
-        }
-        
+        // Hide level complete message is now handled by UI controller
+        console.log(`✅ Advanced to level ${nextLevelNumber}`);
         return true;
     } else {
         console.error(`❌ Failed to advance to level ${nextLevelNumber}`);

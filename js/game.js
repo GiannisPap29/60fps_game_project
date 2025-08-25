@@ -1,14 +1,11 @@
 /**
- * GAME.JS - Main Game Loop and Initialization
- * Updated for new leaderboard API - no new features, just integration
+ * GAME.JS - Main Game Loop and Coordination (CLEANED)
+ * Removed: Input handling, UI event setup, duplicate state management
+ * Focus: Game loop, state coordination, game flow only
  */
 
-import { 
-    
-    KEYS, 
-    GAME_STATES,
-    
-} from './constants.js';
+import { GAME_STATES } from './constants.js';
+import InputManager from './inputManager.js';
 
 import { 
     gameState, 
@@ -23,7 +20,7 @@ import {
 } from './gameState.js';
 
 import { initPlayer } from './player.js';
-import { setupGameController, handleGameEnd, initializeGameController } from './gameController.js';
+import UIController from './uiController.js';
 import { startLevel, checkLevelComplete } from './levels.js';
 import { 
     updateBallPhysics, 
@@ -36,7 +33,6 @@ import {
 import { 
     render, 
     initRendering, 
-    updateGameStateVisuals,
     showMessage,
     flashScreen,
     shakeScreen
@@ -47,9 +43,6 @@ let gameRunning = false;
 let lastUpdateTime = 0;
 let animationFrameId = null;
 let gameInitialized = false;
-
-// Input handling
-let keysPressed = new Set();
 
 // ========== MAIN GAME LOOP ==========
 function gameLoop(currentTime) {
@@ -62,6 +55,9 @@ function gameLoop(currentTime) {
     const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30);
     lastUpdateTime = currentTime;
     
+    // Update input system first
+    InputManager.update();
+    
     // Update game systems
     update(deltaTime);
     
@@ -73,49 +69,49 @@ function gameLoop(currentTime) {
 }
 
 function update(deltaTime) {
-    // Only update if game is playing and not paused
+    // Always handle input, regardless of game state
+    handleGameInput();
+    
+    // Only update physics if game is playing and not paused
     if (gameState.currentState !== GAME_STATES.PLAYING) {
-        updateGameStateVisuals();
         return;
     }
     
     // Update game timer
     updateGameTimer();
     
-    // Handle input
-    handleInput();
-    
-    // Update physics
+    // Update physics (including physics input like ball launch)
     updatePaddlePhysics(deltaTime);
     updateBallPhysics(deltaTime);
     
+    // Handle physics input (ball launch, etc.)
+    handlePhysicsInput();
+    
     // Check collisions
-    const collisionOccurred = checkAllCollisions();
+    checkAllCollisions();
     
     // Check level completion
     if (checkLevelComplete()) {
         return;
     }
-    
-    // Update visuals based on game state
-    updateGameStateVisuals();
 }
 
-// ========== INPUT HANDLING ==========
-function handleInput() {
-    // Physics input (ball launch, etc.)
-    handlePhysicsInput();
+// ========== CLEAN INPUT HANDLING ==========
+let lastLevelAdvance = 0;
+
+function handleGameInput() {
+    const now = Date.now();
     
-    // Game control input
-    if (keysPressed.has(KEYS.ESCAPE)) {
-        keysPressed.delete(KEYS.ESCAPE);
+    // Pause/Resume
+    if (InputManager.isPausePressed()) {
         togglePause();
     }
     
-    // Level complete - advance with space
+    // Level complete with cooldown
     if (gameState.currentState === GAME_STATES.LEVEL_COMPLETE) {
-        if (keysPressed.has(KEYS.SPACE)) {
-            keysPressed.delete(KEYS.SPACE);
+        if (InputManager.isKeyJustPressed('Space') && (now - lastLevelAdvance) > 500) {
+            console.log('Space detected in level complete - advancing!');
+            lastLevelAdvance = now;
             advanceToNextLevel();
         }
     }
@@ -154,93 +150,21 @@ async function advanceToNextLevel() {
     }
 }
 
-// ========== EVENT LISTENERS ==========
-function setupEventListeners() {
-    console.log('🎮 Setting up event listeners...');
+// ========== INPUT SYSTEM SETUP ==========
+function setupInputCallbacks() {
+    console.log('🎮 Setting up input callbacks...');
     
-    // Keyboard input
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('keyup', handleKeyUp);
+    // Register for input events (instead of direct event listeners)
+    InputManager.onKeyPressed((keyCode) => {
+        // Handle special input cases that need immediate response
+        if (keyCode === 'visibility:hidden' && gameState.currentState === GAME_STATES.PLAYING) {
+            // Auto-pause when page is hidden
+            pauseGame();
+            console.log('⏸️ Auto-paused (page hidden)');
+        }
+    });
     
-    // Game control buttons
-    if (elements.resumeBtn) {
-        elements.resumeBtn.addEventListener('click', () => {
-            if (gameState.currentState === GAME_STATES.PAUSED) {
-                resumeGame();
-                showMessage('Resumed', 1000);
-            }
-        });
-    }
-    
-    if (elements.quitBtn) {
-        elements.quitBtn.addEventListener('click', () => {
-            endGame();
-        });
-    }
-
-    // Play Again button (existing)
-    const playAgainBtn = document.getElementById('playAgainBtn');
-    if (playAgainBtn) {
-        playAgainBtn.addEventListener('click', async () => {
-            console.log('🔄 Play again clicked');
-            await restartGame();
-        });
-    }
-
-    // NEW: Quit to Menu button
-    const quitToMenuBtn = document.getElementById('quitToMenuBtn');
-    if (quitToMenuBtn) {
-        quitToMenuBtn.addEventListener('click', () => {
-            console.log('🏠 Quit to menu clicked');
-            quitToMenu();
-        });
-    }
-            
-    // Prevent context menu on right click
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-    
-    console.log('✅ Event listeners set up');
-}
-
-function handleKeyDown(event) {
-    // Don't prevent input when user is typing in input fields
-    const activeElement = document.activeElement;
-    if (activeElement && activeElement.tagName === 'INPUT') {
-        return;
-    }
-    
-    event.preventDefault();
-    
-    // Add to pressed keys
-    keysPressed.add(event.code);
-    gameState.keys.add(event.code);
-    
-    // Debug key
-    if (event.code === 'F12') {
-        console.log('🔧 Debug info:', {
-            gameState: gameState.currentState,
-            ball: { x: gameState.ball.x, y: gameState.ball.y, stuck: gameState.ball.stuck },
-            paddle: { x: gameState.paddle.x },
-            level: gameState.currentLevel,
-            score: gameState.score,
-            lives: gameState.lives,
-            activeTiles: gameState.activeBricks
-        });
-    }
-}
-
-function handleKeyUp(event) {
-    // Don't prevent input when user is typing in input fields
-    const activeElement = document.activeElement;
-    if (activeElement && activeElement.tagName === 'INPUT') {
-        return;
-    }
-    
-    event.preventDefault();
-    
-    // Remove from pressed keys
-    keysPressed.delete(event.code);
-    gameState.keys.delete(event.code);
+    console.log('✅ Input callbacks set up');
 }
 
 // ========== GAME MANAGEMENT ==========
@@ -254,7 +178,7 @@ export async function startGame() {
     
     try {
         // Load and start first level
-        console.log('🔍 Loading first level...');
+        console.log('📁 Loading first level...');
         const success = await startLevel(1);
         
         if (success) {
@@ -325,13 +249,14 @@ export function endGame() {
     // Stop the game loop
     stopGame();
     
-    // Handle final score (this will show the score submission modal)
-    handleGameEnd();
+    // Trigger game over event for UI
+    const event = new CustomEvent('gameOver');
+    document.dispatchEvent(event);
     
     console.log('✅ Game ended');
 }
 
-// ========== INITIALIZATION ==========
+// ========== INITIALIZATION (CLEANED) ==========
 export async function initGame() {
     console.log('🚀 Initializing Arkanoid Remake...');
     
@@ -341,22 +266,18 @@ export async function initGame() {
             throw new Error('Failed to initialize DOM elements');
         }
         
+        // Initialize input system FIRST
+        InputManager.init();
+        setupInputCallbacks();
+        
         // Initialize rendering system
         initRendering();
         
         // Initialize player system (loads top 5 scores)
         await initPlayer();
         
-        // Initialize game controller (connects UI to game logic)
-        setupGameController(); // Use the simple setup function
-        
-        // Also try the initialize function
-        await initializeGameController();
-        
-        // Setup event listeners
-        setupEventListeners();
-        
-       
+        // Initialize UI controller (handles all UI events and display)
+        await UIController.init();
         
         // Mark as initialized
         gameInitialized = true;
@@ -373,7 +294,7 @@ export async function initGame() {
     }
 }
 
-// ========== GAME EVENTS ==========
+// ========== GAME EVENTS (CLEANED) ==========
 export function onBallLost() {
     console.log('💔 Ball lost event');
     shakeScreen(3, 200);
@@ -396,6 +317,18 @@ export function onGameOver() {
     flashScreen('rgba(255, 0, 0, 0.5)', 500);
 }
 
+// ========== CLEANUP ==========
+export function cleanupGame() {
+    console.log('🧹 Cleaning up game...');
+    
+    stopGame();
+    InputManager.cleanup();
+    UIController.cleanup();
+    
+    gameInitialized = false;
+    console.log('✅ Game cleanup complete');
+}
+
 // ========== DEBUG FUNCTIONS ==========
 export function getGameDebugInfo() {
     return {
@@ -409,24 +342,14 @@ export function getGameDebugInfo() {
         ballStuck: gameState.ball.stuck,
         activeTiles: gameState.activeBricks,
         totalTiles: gameState.totalBricks,
-        fps: gameState.fps
+        fps: gameState.fps,
+        input: InputManager.getDebugInfo()
     };
 }
 
 // ========== AUTO INITIALIZATION ==========
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('📄 DOM loaded, initializing game...');
-    console.log('🔍 Testing button access...');
-    
-    const testButton = document.getElementById('startGame');
-    console.log('🎮 Start button exists:', !!testButton);
-    
-    if (testButton) {
-        console.log('✅ Button found, adding test click listener...');
-        testButton.addEventListener('click', () => {
-            console.log('🎯 TEST CLICK WORKING!');
-        });
-    }
     
     setTimeout(async () => {
         const success = await initGame();
@@ -438,6 +361,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }, 100);
 });
 
+// ========== CLEANUP ON PAGE UNLOAD ==========
+window.addEventListener('beforeunload', () => {
+    cleanupGame();
+});
+
 // ========== EXPORTS FOR DEBUGGING ==========
 window.GameDebug = {
     getInfo: getGameDebugInfo,
@@ -445,47 +373,11 @@ window.GameDebug = {
     stopGame,
     restartGame,
     endGame,
+    advanceToNextLevel,  // ADD this line
     gameState,
-    elements
+    elements,
+    InputManager
 };
 
-
-function quitToMenu() {
-    console.log('🏠 Quitting to menu...');
-    
-    // Stop current game
-    stopGame();
-    
-    // Reset game state and return to menu
-    resetGameState();
-    
-    // Show menu, hide game
-    if (elements.playerSection && elements.gameContainer) {
-        elements.playerSection.style.display = 'block';
-        elements.gameContainer.style.display = 'none';
-    }
-    
-    // Hide all game messages
-    if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
-    if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
-    if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
-    
-    // Clear the player name input for next game
-    if (elements.playerNameInput) {
-        elements.playerNameInput.value = '';
-        elements.playerNameInput.focus();
-    }
-    
-    // Refresh the top 5 scores (in case new score was added)
-    try {
-        import('./player.js').then(playerModule => {
-            if (playerModule.loadAndDisplayTop5) {
-                playerModule.loadAndDisplayTop5();
-            }
-        });
-    } catch (error) {
-        console.error('⚠️ Could not refresh top 5 scores:', error);
-    }
-    
-    console.log('✅ Returned to menu successfully');
-}
+// Also ADD this export at the top level:
+export { advanceToNextLevel };
