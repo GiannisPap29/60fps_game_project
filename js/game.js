@@ -4,10 +4,10 @@
  */
 
 import { 
-    FRAME_TIME, 
+    
     KEYS, 
     GAME_STATES,
-    INITIAL_LIVES
+    
 } from './constants.js';
 
 import { 
@@ -17,7 +17,6 @@ import {
     resetGameState,
     pauseGame,
     resumeGame,
-    returnToMenu,
     nextLevel,
     startGameTimer,
     updateGameTimer
@@ -25,7 +24,7 @@ import {
 
 import { initPlayer } from './player.js';
 import { setupGameController, handleGameEnd, initializeGameController } from './gameController.js';
-import { startLevel, checkLevelComplete, preloadLevels } from './levels.js';
+import { startLevel, checkLevelComplete } from './levels.js';
 import { 
     updateBallPhysics, 
     updatePaddlePhysics, 
@@ -178,7 +177,25 @@ function setupEventListeners() {
             endGame();
         });
     }
-    
+
+    // Play Again button (existing)
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    if (playAgainBtn) {
+        playAgainBtn.addEventListener('click', async () => {
+            console.log('🔄 Play again clicked');
+            await restartGame();
+        });
+    }
+
+    // NEW: Quit to Menu button
+    const quitToMenuBtn = document.getElementById('quitToMenuBtn');
+    if (quitToMenuBtn) {
+        quitToMenuBtn.addEventListener('click', () => {
+            console.log('🏠 Quit to menu clicked');
+            quitToMenu();
+        });
+    }
+            
     // Prevent context menu on right click
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     
@@ -339,8 +356,7 @@ export async function initGame() {
         // Setup event listeners
         setupEventListeners();
         
-        // Preload some levels
-        await preloadLevels(3);
+       
         
         // Mark as initialized
         gameInitialized = true;
@@ -432,3 +448,44 @@ window.GameDebug = {
     gameState,
     elements
 };
+
+
+function quitToMenu() {
+    console.log('🏠 Quitting to menu...');
+    
+    // Stop current game
+    stopGame();
+    
+    // Reset game state and return to menu
+    resetGameState();
+    
+    // Show menu, hide game
+    if (elements.playerSection && elements.gameContainer) {
+        elements.playerSection.style.display = 'block';
+        elements.gameContainer.style.display = 'none';
+    }
+    
+    // Hide all game messages
+    if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
+    if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
+    if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
+    
+    // Clear the player name input for next game
+    if (elements.playerNameInput) {
+        elements.playerNameInput.value = '';
+        elements.playerNameInput.focus();
+    }
+    
+    // Refresh the top 5 scores (in case new score was added)
+    try {
+        import('./player.js').then(playerModule => {
+            if (playerModule.loadAndDisplayTop5) {
+                playerModule.loadAndDisplayTop5();
+            }
+        });
+    } catch (error) {
+        console.error('⚠️ Could not refresh top 5 scores:', error);
+    }
+    
+    console.log('✅ Returned to menu successfully');
+}

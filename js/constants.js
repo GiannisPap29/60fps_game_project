@@ -115,3 +115,40 @@ export const PLAYER_CONFIG = {
     MAX_NAME_LENGTH: 20,
     MAX_HIGH_SCORES: 10
 };
+
+
+
+// Add this to your constants.js file:
+export const LEVEL_MESSAGES = {
+    1: {
+        title: "Tutorial Complete!",
+        message: "Great job! You've learned the basics.",
+        tip: "Use the paddle edges for better ball control!"
+    },
+    2: {
+        title: "Pyramid Conquered!",
+        message: "Nice work breaking through the pyramid!",
+        tip: "Strong tiles take 2 hits - aim carefully!"
+    },
+    3: {
+        title: "Wall Breaker!",
+        message: "You've mastered the wall pattern!",
+        tip: "Use the gaps to create strategic angles!"
+    },
+    4: {
+        title: "Diamond Master!",
+        message: "Excellent precision through the diamond!",
+        tip: "Work from outside to inside for best results!"
+    },
+    5: {
+        title: "Gauntlet Survivor!",
+        message: "Incredible! You've beaten the gauntlet!",
+        tip: "You're becoming a true Arkanoid master!"
+    },
+    // Add more levels...
+    default: {
+        title: "Level Complete!",
+        message: "Outstanding performance!",
+        tip: "Keep up the great work!"
+    }
+};

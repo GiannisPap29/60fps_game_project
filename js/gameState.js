@@ -11,7 +11,8 @@ import {
     PADDLE_WIDTH,
     PADDLE_HEIGHT,
     PADDLE_Y,
-    GAME_STATES 
+    GAME_STATES ,
+    LEVEL_MESSAGES,
 } from './constants.js';
 
 // ========== MAIN GAME STATE ==========
@@ -182,7 +183,7 @@ export function initElements() {
         elements.pageInfo = document.getElementById('pageInfo');
         elements.playAgainBtn = document.getElementById('playAgain');
         elements.backToMenuBtn = document.getElementById('backToMenu');
-        
+        elements.quitToMenuBtn = document.getElementById('quitToMenuBtn');        
         // Verify critical elements exist
         const criticalElements = [
             'playerSection', 'gameContainer', 'gameStartBtn',
@@ -255,6 +256,10 @@ export function getFormattedGameTime() {
 export function resetGameState() {
     console.log('🔄 Resetting game state...');
     
+    // SAVE the player name before reset
+    const savedPlayerName = gameState.playerName;
+    console.log('💾 Saving player name before reset:', savedPlayerName);
+    
     gameState.score = 0;
     gameState.lives = INITIAL_LIVES;
     gameState.currentLevel = 1;
@@ -263,11 +268,14 @@ export function resetGameState() {
     gameState.isPaused = false;
     gameState.currentState = GAME_STATES.MENU;
     
-    // Reset timing - UPDATED
+    // Reset timing
     gameState.gameStartTime = 0;
     gameState.gameEndTime = 0;
     gameState.gameDuration = 0;
-    gameState.playerName = ''; // Will be set when submitting score
+    
+    // RESTORE the player name after reset (DON'T clear it!)
+    gameState.playerName = savedPlayerName || '';
+    console.log('🔄 Player name after reset:', gameState.playerName);
     
     // Reset ball to center
     gameState.ball.x = GAME_WIDTH / 2;
@@ -295,7 +303,7 @@ export function resetGameState() {
         perfect: false
     };
     
-    console.log('✅ Game state reset');
+    console.log('✅ Game state reset - player name preserved:', gameState.playerName);
 }
 
 export function startNewGame() {
@@ -328,7 +336,6 @@ export function startNewGame() {
 }
 
 // ========== UPDATED GAME STATES ==========
-
 export function gameOver() {
     console.log('💀 Game Over');
     
@@ -337,10 +344,22 @@ export function gameOver() {
     stopGameTimer();
     gameState.levelStats.endTime = Date.now();
     
-    // Just show the regular game over message - NO MODAL
+    // Update final score display
+    const finalScoreElement = document.getElementById('finalScore');
+    if (finalScoreElement) {
+        finalScoreElement.textContent = gameState.score.toLocaleString();
+    }
+    
+    // Show game over message
     if (elements.gameOverMsg) {
         elements.gameOverMsg.style.display = 'block';
     }
+    
+    // NEW: Trigger score submission automatically
+    setTimeout(() => {
+        const event = new CustomEvent('gameOver');
+        document.dispatchEvent(event);
+    }, 1000); // Wait 1 second then submit score
 }
 
 
@@ -387,7 +406,45 @@ export function levelComplete() {
     }
     gameState.score += bonus;
     
+    // Get custom message for this level
+    const levelMessage = LEVEL_MESSAGES[gameState.currentLevel] || LEVEL_MESSAGES.default;
+    
+    // Update the level complete display with custom message
+    updateLevelCompleteDisplay(levelMessage, bonus);
+    
+    // Show the level complete message
     elements.levelCompleteMsg.style.display = 'block';
+}
+
+function updateLevelCompleteDisplay(levelMessage, bonus) {
+    // Find the level complete div
+    const levelCompleteDiv = elements.levelCompleteMsg;
+    
+    if (levelCompleteDiv) {
+        // Create enhanced HTML content
+        let html = `
+            <h2>${levelMessage.title}</h2>
+            <p class="level-message">${levelMessage.message}</p>
+            <div class="level-stats">
+                <p><span class="bonus-label">Bonus Points:</span> <span class="bonus-value">+${bonus}</span></p>
+        `;
+        
+        // Add perfect bonus message if achieved
+        if (gameState.levelStats.perfect) {
+            html += `<p class="perfect-bonus">🏆 Perfect Level! No Lives Lost!</p>`;
+        }
+        
+        html += `
+                <p class="current-score">Total Score: ${gameState.score.toLocaleString()}</p>
+            </div>
+            <div class="level-tip">
+                <p><strong>💡 Tip:</strong> ${levelMessage.tip}</p>
+            </div>
+            <p class="continue-prompt">Press SPACE to continue</p>
+        `;
+        
+        levelCompleteDiv.innerHTML = html;
+    }
 }
 
 export function nextLevel() {

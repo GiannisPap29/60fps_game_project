@@ -4,10 +4,11 @@
  */
 
 import { startNewGame, returnToMenu, hideAllModals, gameState, elements } from './gameState.js';
-import { loadAndDisplayTop5, validatePlayerName } from './player.js';
-import { startGame as startGameLoop, endGame, restartGame } from './game.js';
+import { loadAndDisplayTop5,  } from './player.js';
+import { startGame as startGameLoop,  } from './game.js';
 
 // ========== GAME START CONTROLLER ==========
+
 export async function handleGameStart() {
     console.log('🎮 Game start requested');
     
@@ -16,24 +17,28 @@ export async function handleGameStart() {
         return false;
     }
     
-    const playerName = elements.playerNameInput.value;
+    const playerName = elements.playerNameInput.value.trim();
     console.log('👤 Player name entered:', playerName);
     
-    const validation = validatePlayerName(playerName);
-    
-    if (!validation.valid) {
-        console.error('❌ Name validation failed:', validation.error);
-        alert(validation.error);
+    // Simple validation
+    if (!playerName) {
+        alert('Please enter your name!');
         elements.playerNameInput.focus();
         return false;
     }
     
-    const sanitizedName = validation.sanitized;
-    console.log('✅ Name validated, starting game for:', sanitizedName);
+    if (playerName.length > 20) {
+        alert('Name too long! Maximum 20 characters.');
+        elements.playerNameInput.focus();
+        return false;
+    }
+    
+    console.log('✅ Name validated, starting game for:', playerName);
     
     try {
-        // Set player name in game state
-        gameState.playerName = sanitizedName;
+        // IMPORTANT: Set player name FIRST before starting game
+        gameState.playerName = playerName;
+        console.log('💾 Player name set in gameState:', gameState.playerName);
         
         // Set up game state
         const stateSuccess = startNewGame();
@@ -41,24 +46,26 @@ export async function handleGameStart() {
             throw new Error('Failed to initialize game state');
         }
         
+        // Verify the name is still there after startNewGame()
+        console.log('🔍 Player name after startNewGame():', gameState.playerName);
+        
         // Start the actual game loop
         const gameSuccess = await startGameLoop();
         if (!gameSuccess) {
             throw new Error('Failed to start game loop');
         }
         
-        console.log('✅ Game started successfully!');
+        console.log('✅ Game started successfully for player:', gameState.playerName);
         return true;
         
     } catch (error) {
         console.error('❌ Error starting game:', error);
-        
-        // Show error and return to menu
         alert('Failed to start game: ' + error.message);
         returnToMenu();
         return false;
     }
 }
+
 
 // ========== GAME END CONTROLLER ==========
 export function handleGameEnd() {

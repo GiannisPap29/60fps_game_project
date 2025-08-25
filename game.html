@@ -13,8 +13,11 @@
 <body>
     <!-- Player Section - Enter name and start game -->
     <div id="playerSection">
-        <h1>Arkanoid Remake</h1>
-        
+        <h1>Arkanoid : "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
+             Break through the barriers to escape each sector. <br> 
+             Good luck — the galaxy is counting on you!"
+        </h1>
+
         <!-- Player Name Input - REQUIRED AT START -->
         <div id="playerInput">
             <label for="playerNameInput">Enter Your Name:</label>
@@ -62,7 +65,11 @@
             
             <div id="gameOver" style="display: none;">
                 <h2>Game Over</h2>
-                <p>Time to submit your score!</p>
+                <p>Final Score: <span id="finalScore">0</span></p>
+                <div class="game-over-buttons">
+                    <button id="playAgainBtn">Play Again</button>
+                    <button id="quitToMenuBtn">Quit to Menu</button>
+                </div>
             </div>
             
             <div id="pauseMenu" style="display: none;">
@@ -74,70 +81,6 @@
 
         <!-- FPS Counter (for development) -->
         <div id="fps">FPS: 60</div>
-    </div>
-
-    <!-- Score Submission Modal - Just shows final score -->
-    <div id="scoreSubmissionModal" style="display: none;">
-        <div class="modal-content">
-            <h2>🎉 Game Complete!</h2>
-            <div class="final-stats">
-                <div class="stat">
-                    <span class="label">Final Score:</span>
-                    <span class="value" id="finalScoreDisplay">0</span>
-                </div>
-                <div class="stat">
-                    <span class="label">Time Played:</span>
-                    <span class="value" id="finalTimeDisplay">00:00</span>
-                </div>
-            </div>
-            
-            <div class="modal-actions">
-                <button id="submitScore">View Leaderboard</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Leaderboard Modal (shows after score submission) -->
-    <div id="leaderboardModal" style="display: none;">
-        <div class="modal-content">
-            <h2>🏆 Leaderboard</h2>
-            
-            <!-- Player Stats Display -->
-            <div id="playerStatsDisplay" style="display: none;">
-                <div class="congrats-message">
-                    <p id="congratsText">Congrats Player, you are in the top 50%, on the 10th position.</p>
-                </div>
-            </div>
-            
-            <!-- Leaderboard Table -->
-            <div class="leaderboard-table">
-                <table id="leaderboardTable">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Name</th>
-                            <th>Score</th>
-                            <th>Time</th>
-                        </tr>
-                    </thead>
-                    <tbody id="leaderboardBody">
-                        <!-- Scores will be populated here -->
-                    </tbody>
-                </table>
-            </div>
-            
-            <!-- Pagination -->
-            <div id="paginationControls">
-                <button id="prevPage" disabled>← Previous</button>
-                <span id="pageInfo">Page 1/1</span>
-                <button id="nextPage" disabled>Next →</button>
-            </div>
-            
-            <div class="modal-actions">
-                <button id="playAgain">Play Again</button>
-                <button id="backToMenu">Back to Menu</button>
-            </div>
-        </div>
     </div>
 
     <!-- JavaScript Files - Load as ES6 Modules -->
