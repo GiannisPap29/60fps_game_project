@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "name": "giannis",
+    "score": 50,
+    "time": "01:00"
+  },
+  {
+    "name": "petros",
+    "score": 100,
+    "time": "02:00"
+  },
+  {
+    "name": "giannis123",
+    "score": 35,
+    "time": "01:27"
+  },
+  {
+    "name": "papaki !",
+    "score": 205,
+    "time": "00:31"
+  },
+  {
+    "name": "mpampatsikos",
+    "score": 335,
+    "time": "01:08"
+  },
+  {
+    "name": "skatas",
+    "score": 240,
+    "time": "01:16"
+  }
+]
