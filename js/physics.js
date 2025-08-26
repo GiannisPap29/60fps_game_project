@@ -1,6 +1,6 @@
 /**
- * PHYSICS.JS - Physics and Collision System
- * Works with simplified InputManager for keyboard-only input
+ * PHYSICS.JS - FIXED - Stops Infinite Loop on Game Over
+ * Properly handles game over state and stops physics updates
  */
 
 import { 
@@ -26,13 +26,13 @@ function validateDeltaTime(deltaTime) {
 
 function validateBallState(ball) {
     if (isNaN(ball.x) || isNaN(ball.y) || isNaN(ball.vx) || isNaN(ball.vy)) {
-        console.error('❌ Ball state corrupted, resetting...');
+        console.error('⚠️ Ball state corrupted, resetting...');
         resetBallToStart();
         return false;
     }
     
     if (!isFinite(ball.x) || !isFinite(ball.y) || !isFinite(ball.vx) || !isFinite(ball.vy)) {
-        console.error('❌ Ball has infinite values, resetting...');
+        console.error('⚠️ Ball has infinite values, resetting...');
         resetBallToStart();
         return false;
     }
@@ -42,6 +42,11 @@ function validateBallState(ball) {
 
 // ========== BALL PHYSICS ==========
 export function updateBallPhysics(deltaTime) {
+    // CRITICAL FIX: Don't update physics if game is over
+    if (gameState.currentState === 'gameOver') {
+        return;
+    }
+    
     deltaTime = validateDeltaTime(deltaTime);
     const ball = gameState.ball;
     
@@ -101,6 +106,11 @@ export function launchBall() {
 
 // ========== PADDLE PHYSICS ==========
 export function updatePaddlePhysics(deltaTime) {
+    // CRITICAL FIX: Don't update physics if game is over
+    if (gameState.currentState === 'gameOver') {
+        return;
+    }
+    
     deltaTime = validateDeltaTime(deltaTime);
     const paddle = gameState.paddle;
     let moved = false;
@@ -129,6 +139,11 @@ export function updatePaddlePhysics(deltaTime) {
 
 // ========== COLLISION DETECTION ==========
 export function checkAllCollisions() {
+    // CRITICAL FIX: Don't check collisions if game is over
+    if (gameState.currentState === 'gameOver') {
+        return false;
+    }
+    
     if (gameState.ball.stuck) return false;
     
     const ball = gameState.ball;
@@ -310,17 +325,39 @@ function reflectBallFromTile(ball, tile) {
     enforceSpeedLimits();
 }
 
-// ========== BALL MANAGEMENT ==========
+// ========== BALL MANAGEMENT - CRITICAL FIX ==========
 function handleBallLost() {
     console.log('💔 Ball lost!');
     
     const stillAlive = loseLife();
     
     if (stillAlive) {
+        // Player still has lives - reset ball
         resetBallToStart();
         console.log(`💔 Lives remaining: ${gameState.lives}`);
+        
+        // Trigger ball lost event for visual effects
+        import('./game.js').then(({ onBallLost }) => {
+            if (onBallLost) onBallLost();
+        });
+        
     } else {
+        // CRITICAL FIX: No lives remaining - trigger game over!
         console.log('💀 Game Over - No lives remaining');
+        
+        // Stop the ball immediately
+        gameState.ball.vx = 0;
+        gameState.ball.vy = 0;
+        gameState.ball.stuck = true;
+        
+        // Change to game over state immediately to stop physics
+        gameState.currentState = 'gameOver';
+        
+        // Trigger game over through the game controller
+        import('./game.js').then(({ endGame, onGameOver }) => {
+            if (onGameOver) onGameOver();
+            endGame();
+        });
     }
 }
 
@@ -337,9 +374,6 @@ export function resetBallToStart() {
     
     console.log('🔄 Ball reset to start position');
 }
-
-// ========== INPUT HANDLING - REMOVED ==========
-// handlePhysicsInput() is no longer needed since InputManager handles launch directly
 
 // ========== UTILITIES ==========
 export function getBallSpeed() {
@@ -375,6 +409,7 @@ export function getPhysicsDebugInfo() {
         ballSpeed: getBallSpeed(),
         ballStuck: gameState.ball.stuck,
         paddlePosition: { x: gameState.paddle.x, y: gameState.paddle.y },
+        gameState: gameState.currentState,
         inputState: {
             horizontalInput: InputManager.getHorizontalInput(),
             pressedKeys: InputManager.getDebugInfo().pressedKeys

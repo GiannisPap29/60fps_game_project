@@ -1,7 +1,6 @@
 /**
- * INPUTMANAGER.JS - Simplified, Keep Original Class Name
- * Only handles: Left Arrow, Right Arrow, Enter, Space
- * Game Over navigation: Arrow keys to select, Enter to confirm
+ * INPUTMANAGER.JS - FIXED - Game Over Navigation
+ * Ensures game over screen responds properly to inputs
  */
 
 class InputManager {
@@ -11,6 +10,9 @@ class InputManager {
     // Game Over navigation
     static gameOverSelection = 0; // 0 = Play Again, 1 = Back to Menu
     
+    // Pause menu navigation
+    static pauseSelection = 0; // 0 = Resume, 1 = Back to Menu
+    
     // Level advance cooldown to prevent rapid-fire advancing
     static lastLevelAdvanceTime = 0;
     static LEVEL_ADVANCE_COOLDOWN = 1000; // 1 second cooldown
@@ -19,18 +21,18 @@ class InputManager {
     
     static init() {
         if (this.initialized) {
-            console.warn('⚠️ InputManager already initialized');
+            console.warn('InputManager already initialized');
             return;
         }
         
-        console.log('🎮 Initializing InputManager...');
+        console.log('Initializing InputManager...');
         
         document.addEventListener('keydown', this.handleKeyDown.bind(this));
         document.addEventListener('keyup', this.handleKeyUp.bind(this));
         document.addEventListener('contextmenu', (e) => e.preventDefault());
         
         this.initialized = true;
-        console.log('✅ InputManager initialized');
+        console.log('InputManager initialized');
     }
     
     static cleanup() {
@@ -43,16 +45,16 @@ class InputManager {
         this.previousKeys.clear();
         this.initialized = false;
         
-        console.log('🧹 InputManager cleaned up');
+        console.log('InputManager cleaned up');
     }
     
     static handleKeyDown(event) {
         const activeElement = document.activeElement;
         if (activeElement && activeElement.tagName === 'INPUT' && !activeElement.dataset.gameInput) {
-            // Allow Enter in name input
-            if (event.code === 'Enter') {
+            // Allow Enter and Space in name input
+            if (event.code === 'Enter' || event.code === 'Space') {
                 event.preventDefault();
-                this.handleGameInput('Enter');
+                this.handleGameInput(event.code);
             }
             return;
         }
@@ -82,10 +84,12 @@ class InputManager {
     static handleGameInput(keyCode) {
         import('./gameState.js').then(({ gameState }) => {
             const currentState = gameState.currentState;
+            console.log(`Input received: ${keyCode} in state: ${currentState}`);
             
             switch (currentState) {
                 case 'menu':
-                    if (keyCode === 'Enter') {
+                    // SPACE or ENTER starts game
+                    if (keyCode === 'Space' || keyCode === 'Enter') {
                         import('./uiController.js').then(({ default: UIController }) => {
                             const success = UIController.handleStartGame();
                             if (success) {
@@ -100,10 +104,12 @@ class InputManager {
                 case 'playing':
                     if (keyCode === 'Space') {
                         if (gameState.ball.stuck) {
+                            // Launch ball if stuck
                             import('./physics.js').then(({ launchBall }) => {
                                 launchBall();
                             });
                         } else {
+                            // Pause game if ball is moving
                             import('./gameState.js').then(({ pauseGame }) => {
                                 pauseGame();
                             });
@@ -112,14 +118,11 @@ class InputManager {
                     break;
                     
                 case 'paused':
-                    if (keyCode === 'Space') {
-                        import('./gameState.js').then(({ resumeGame }) => {
-                            resumeGame();
-                        });
-                    }
+                    this.handlePauseInput(keyCode);
                     break;
                     
                 case 'levelComplete':
+                    // SPACE or ENTER advances to next level
                     if (keyCode === 'Space' || keyCode === 'Enter') {
                         import('./game.js').then(({ advanceToNextLevel }) => {
                             advanceToNextLevel();
@@ -128,71 +131,177 @@ class InputManager {
                     break;
                     
                 case 'gameOver':
+                    console.log('Handling game over input:', keyCode);
                     this.handleGameOverInput(keyCode);
                     break;
             }
         });
     }
     
-    static handleGameOverInput(keyCode) {
+    static handlePauseInput(keyCode) {
         switch (keyCode) {
             case 'ArrowLeft':
+                // Move selection LEFT (decrease)
+                this.pauseSelection = Math.max(0, this.pauseSelection - 1);
+                this.updatePauseSelection();
+                break;
+                
             case 'ArrowRight':
-                this.gameOverSelection = (this.gameOverSelection + 1) % 2;
+                // Move selection RIGHT (increase) 
+                this.pauseSelection = Math.min(1, this.pauseSelection + 1);
+                this.updatePauseSelection();
+                break;
+                
+            case 'Enter':
+            case 'Space':
+                this.confirmPauseSelection();
+                break;
+        }
+    }
+    
+    static updatePauseSelection() {
+        const resumeBtn = document.getElementById('resumeBtn');
+        const pauseQuitBtn = document.getElementById('pauseQuitBtn');
+        
+        if (resumeBtn && pauseQuitBtn) {
+            resumeBtn.classList.remove('selected');
+            pauseQuitBtn.classList.remove('selected');
+            
+            if (this.pauseSelection === 0) {
+                resumeBtn.classList.add('selected');
+            } else {
+                pauseQuitBtn.classList.add('selected');
+            }
+        }
+    }
+    
+    static confirmPauseSelection() {
+        if (this.pauseSelection === 0) {
+            // Resume game
+            import('./gameState.js').then(({ resumeGame }) => {
+                resumeGame();
+            });
+        } else {
+            // Quit to menu
+            import('./uiController.js').then(({ default: UIController }) => {
+                UIController.handleQuitToMenu();
+            });
+        }
+        
+        this.pauseSelection = 0; // Reset selection
+    }
+    
+    // FIXED: Game Over Input with Better Error Handling
+    static handleGameOverInput(keyCode) {
+        console.log(`Game over input: ${keyCode}, current selection: ${this.gameOverSelection}`);
+        
+        switch (keyCode) {
+            case 'ArrowLeft':
+                // Move selection LEFT (decrease)
+                const newLeftSelection = Math.max(0, this.gameOverSelection - 1);
+                console.log(`Arrow left: ${this.gameOverSelection} -> ${newLeftSelection}`);
+                this.gameOverSelection = newLeftSelection;
+                this.updateGameOverSelection();
+                break;
+                
+            case 'ArrowRight':
+                // Move selection RIGHT (increase) 
+                const newRightSelection = Math.min(1, this.gameOverSelection + 1);
+                console.log(`Arrow right: ${this.gameOverSelection} -> ${newRightSelection}`);
+                this.gameOverSelection = newRightSelection;
                 this.updateGameOverSelection();
                 break;
                 
             case 'Enter':
             case 'Space':
+                console.log(`Confirming selection: ${this.gameOverSelection}`);
                 this.confirmGameOverSelection();
                 break;
+                
+            default:
+                console.log(`Unhandled key in game over: ${keyCode}`);
         }
     }
     
+    // FIXED: Better Game Over Selection Update
     static updateGameOverSelection() {
+        console.log(`Updating game over selection to: ${this.gameOverSelection}`);
+        
         const playAgainBtn = document.getElementById('playAgainBtn');
         const quitToMenuBtn = document.getElementById('quitToMenuBtn');
         
-        if (playAgainBtn && quitToMenuBtn) {
-            playAgainBtn.classList.remove('selected');
-            quitToMenuBtn.classList.remove('selected');
-            
-            if (this.gameOverSelection === 0) {
-                playAgainBtn.classList.add('selected');
-            } else {
-                quitToMenuBtn.classList.add('selected');
-            }
+        if (!playAgainBtn || !quitToMenuBtn) {
+            console.error('Game over buttons not found!', {
+                playAgainBtn: !!playAgainBtn,
+                quitToMenuBtn: !!quitToMenuBtn
+            });
+            return;
+        }
+        
+        // Remove all selections first
+        playAgainBtn.classList.remove('selected');
+        quitToMenuBtn.classList.remove('selected');
+        
+        // Add selection to current option
+        if (this.gameOverSelection === 0) {
+            playAgainBtn.classList.add('selected');
+            console.log('Selected: Play Again');
+        } else {
+            quitToMenuBtn.classList.add('selected');
+            console.log('Selected: Back to Menu');
         }
     }
     
+    // FIXED: Better Game Over Confirmation
     static confirmGameOverSelection() {
+        console.log(`Confirming game over selection: ${this.gameOverSelection}`);
+        
+        // Reset selections immediately to prevent double-triggers
+        const selectedOption = this.gameOverSelection;
+        this.gameOverSelection = 0;
+        this.pauseSelection = 0;
+        
         import('./uiController.js').then(({ default: UIController }) => {
-            if (this.gameOverSelection === 0) {
+            if (selectedOption === 0) {
+                console.log('Executing: Play Again');
                 const success = UIController.handlePlayAgain();
                 if (success) {
-                    import('./game.js').then(({ startGame }) => {
-                        startGame();
-                    });
+                    // Start game after UI is cleaned up
+                    setTimeout(() => {
+                        import('./game.js').then(({ startGame }) => {
+                            startGame();
+                        });
+                    }, 100);
                 }
             } else {
+                console.log('Executing: Quit to Menu');
                 UIController.handleQuitToMenu();
             }
         });
-        
-        this.gameOverSelection = 0; // Reset selection
     }
     
-    // Keep original methods for game loop
+    // FIXED: Initialize Game Over Selection When Shown
+    static initializeGameOverSelection() {
+        console.log('Initializing game over selection');
+        this.gameOverSelection = 0; // Start with "Play Again"
+        
+        // Wait a bit for DOM to be ready
+        setTimeout(() => {
+            this.updateGameOverSelection();
+        }, 100);
+    }
+    
+    // Only check for arrow keys (removed A/D support)
     static isKeyPressed(keyCode) {
         return this.keys.has(keyCode) || 
-               this.keys.has('Key' + keyCode) ||
                (keyCode === 'Space' && this.keys.has('Space'));
     }
     
+    // Only arrow keys for paddle movement
     static getHorizontalInput() {
         let horizontal = 0;
-        if (this.isKeyPressed('ArrowLeft') || this.isKeyPressed('A')) horizontal -= 1;
-        if (this.isKeyPressed('ArrowRight') || this.isKeyPressed('D')) horizontal += 1;
+        if (this.isKeyPressed('ArrowLeft')) horizontal -= 1;
+        if (this.isKeyPressed('ArrowRight')) horizontal += 1;
         return horizontal;
     }
     
@@ -206,6 +315,7 @@ class InputManager {
             initialized: this.initialized,
             pressedKeys: Array.from(this.keys),
             gameOverSelection: this.gameOverSelection,
+            pauseSelection: this.pauseSelection,
             lastLevelAdvanceTime: this.lastLevelAdvanceTime,
             levelAdvanceCooldown: this.LEVEL_ADVANCE_COOLDOWN
         };

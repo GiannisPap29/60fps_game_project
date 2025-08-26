@@ -15,14 +15,14 @@
     <div id="playerSection">
         <h1>Arkanoid: "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
              Break through the barriers to escape each sector. <br> 
-             Good luck — the galaxy is counting on you!"
+             Good luck – the galaxy is counting on you!"
         </h1>
 
         <!-- Player Name Input - KEYBOARD ONLY -->
         <div id="playerInput">
             <label for="playerNameInput">Enter Your Name:</label>
             <input type="text" id="playerNameInput" placeholder="Player Name" maxlength="20" data-game-input>
-            <div class="keyboard-hint">Press <strong>ENTER</strong> to start game</div>
+            <div class="keyboard-hint">Press <strong>SPACE</strong> or <strong>ENTER</strong> to start game</div>
         </div>
         
         <!-- Top 5 Highscores Display -->
@@ -43,7 +43,7 @@
                 </div>
                 <div class="control-item">
                     <span class="key">SPACE</span>
-                    <span class="action">Launch Ball / Pause</span>
+                    <span class="action">Launch Ball / Pause Game</span>
                 </div>
                 <div class="control-item">
                     <span class="key">ENTER</span>
@@ -90,15 +90,16 @@
                     <div id="playAgainBtn" class="game-over-option selected">🔄 Play Again</div>
                     <div id="quitToMenuBtn" class="game-over-option">🏠 Back to Menu</div>
                 </div>
-                <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>ENTER</strong> to confirm</div>
+                <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>
             
             <div id="pauseMenu" style="display: none;">
                 <h2>Game Paused</h2>
                 <div class="pause-options">
-                    <div class="pause-option">Press <strong>SPACE</strong> to resume</div>
-                    <div class="pause-option">Press <strong>ESC</strong> to quit to menu</div>
+                    <div id="resumeBtn" class="pause-option selected">▶️ Resume Game</div>
+                    <div id="pauseQuitBtn" class="pause-option">🏠 Back to Menu</div>
                 </div>
+                <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>
         </div>
 

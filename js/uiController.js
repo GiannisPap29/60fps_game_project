@@ -1,15 +1,14 @@
 /**
- * UICONTROLLER.JS - FIXED - No More Recursive Update Loop
- * Removed the recursive updateLoop() that was causing infinite loops
- * Now only handles UI events, no continuous updates
+ * UICONTROLLER.JS - CLEANED - Option 3 Implementation
+ * Removed duplicate imports and unnecessary references
  */
 
 import { elements, gameState, startNewGame, returnToMenu, getFormattedGameTime } from './gameState.js';
 import { startGame, stopGame, restartGame, endGame } from './game.js';
-import { loadAndDisplayTop5, triggerScoreSubmission } from './player.js';
+import { loadAndDisplayTop5 } from './player.js';
 import InputManager from './inputManager.js';
 
-// ========== UI STATE MANAGEMENT ==========
+// UI STATE MANAGEMENT
 class UIController {
     static initialized = false;
     static activeModal = null;
@@ -23,57 +22,43 @@ class UIController {
         fps: -1
     };
     
-    // ========== INITIALIZATION ==========
+    // INITIALIZATION
     static async init() {
         if (this.initialized) {
-            console.warn('⚠️ UIController already initialized');
+            console.warn('UIController already initialized');
             return;
         }
         
-        console.log('🎨 Initializing UI Controller...');
+        console.log('Initializing UI Controller...');
         
         try {
             // Setup game state listeners ONLY
             this.setupGameStateUpdates();
-            
-            // Load initial top 5 scores
-            await loadAndDisplayTop5();
             
             // Initialize UI state
             this.showMainMenu();
             this.focusPlayerInput();
             
             this.initialized = true;
-            console.log('✅ UI Controller initialized');
+            console.log('UI Controller initialized');
             
         } catch (error) {
-            console.error('❌ UI Controller initialization failed:', error);
+            console.error('UI Controller initialization failed:', error);
             throw error;
         }
     }
     
-    // ========== REMOVED: All Button and Click Events ==========
-    // setupButtonEvents() - DELETED
-    // setupModalEvents() - DELETED  
-    // setupKeyboardEvents() - DELETED
-    
-    // ========== GAME STATE UPDATE LISTENERS (FIXED) ==========
+    // GAME STATE UPDATE LISTENERS
     static setupGameStateUpdates() {
         // Listen for custom events from game systems
         document.addEventListener('gameOver', this.handleGameOverEvent.bind(this));
         document.addEventListener('levelComplete', this.handleLevelCompleteEvent.bind(this));
         
-        // NO MORE RECURSIVE updateLoop() - this was causing the infinite loops!
-        console.log('✅ Game state event listeners set up (NO recursive loops)');
+        console.log('Game state event listeners set up');
     }
     
-    // ========== REMOVED: updateLoop() - This was the problem! ==========
-    // The recursive updateLoop() was causing infinite loops and competing with game loop
-    
-    // ========== HUD UPDATE FUNCTION (Called from game loop) ==========
+    // HUD UPDATE FUNCTION (Called from game loop)
     static updateHUD() {
-        // Only update elements that have changed
-        
         // Score
         if (gameState.score !== this.lastDisplayValues.score) {
             if (elements.scoreDisplay) {
@@ -125,29 +110,20 @@ class UIController {
         }
     }
     
-    // ========== GAME EVENT HANDLERS ==========
+    // GAME EVENT HANDLERS
     static handleGameOverEvent(event) {
-        console.log('💀 Game over event received');
-        
-        // Show game over message
+        console.log('Game over event received');
         this.showGameOverMessage();
-        
-        // Trigger score submission after a delay
-        setTimeout(() => {
-            triggerScoreSubmission();
-        }, 1500);
     }
     
     static handleLevelCompleteEvent(event) {
-        console.log('🎉 Level complete event received');
-        
-        // Show level complete message
+        console.log('Level complete event received');
         this.showLevelCompleteMessage();
     }
     
-    // ========== VIEW MANAGEMENT ==========
+    // VIEW MANAGEMENT - OPTION 3 IMPLEMENTATION
     static showMainMenu() {
-        console.log('🏠 Showing main menu');
+        console.log('Showing main menu');
         
         if (elements.playerSection && elements.gameContainer) {
             elements.playerSection.style.display = 'block';
@@ -155,10 +131,19 @@ class UIController {
         }
         
         this.hideAllModals();
+        
+        // OPTION 3: Call API when menu becomes visible
+        if (!this.showMainMenu.apiCalled) {
+            this.showMainMenu.apiCalled = true;
+            console.log('Menu visible - loading highscores...');
+            loadAndDisplayTop5();
+        } else {
+            console.log('Highscores already loaded for this session');
+        }
     }
     
     static showGameView() {
-        console.log('🎮 Showing game view');
+        console.log('Showing game view');
         
         if (elements.playerSection && elements.gameContainer) {
             elements.playerSection.style.display = 'none';
@@ -168,7 +153,13 @@ class UIController {
         this.hideAllModals();
     }
     
-    // ========== MODAL MANAGEMENT ==========
+    // RESET API CALL FLAG
+    static resetApiCallFlag() {
+        this.showMainMenu.apiCalled = false;
+        console.log('API call flag reset - will load fresh scores on next menu visit');
+    }
+    
+    // MODAL MANAGEMENT
     static hideAllModals() {
         if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
         if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
@@ -178,7 +169,7 @@ class UIController {
     }
     
     static showPauseMenu() {
-        console.log('⏸️ Showing pause menu');
+        console.log('Showing pause menu');
         
         if (elements.pauseMenu) {
             elements.pauseMenu.style.display = 'block';
@@ -187,7 +178,7 @@ class UIController {
     }
     
     static hidePauseMenu() {
-        console.log('▶️ Hiding pause menu');
+        console.log('Hiding pause menu');
         
         if (elements.pauseMenu) {
             elements.pauseMenu.style.display = 'none';
@@ -196,7 +187,7 @@ class UIController {
     }
     
     static showGameOverMessage() {
-        console.log('💀 Showing game over message');
+        console.log('Showing game over message');
         
         // Update final score display
         const finalScoreElement = document.getElementById('finalScore');
@@ -207,11 +198,14 @@ class UIController {
         if (elements.gameOverMsg) {
             elements.gameOverMsg.style.display = 'block';
             this.activeModal = 'gameOver';
+            
+            // Initialize game over selection
+            InputManager.initializeGameOverSelection();
         }
     }
     
     static showLevelCompleteMessage() {
-        console.log('🎉 Showing level complete message');
+        console.log('Showing level complete message');
         
         if (elements.levelCompleteMsg) {
             elements.levelCompleteMsg.style.display = 'block';
@@ -220,7 +214,7 @@ class UIController {
     }
     
     static hideLevelCompleteMessage() {
-        console.log('✅ Hiding level complete message');
+        console.log('Hiding level complete message');
         
         if (elements.levelCompleteMsg) {
             elements.levelCompleteMsg.style.display = 'none';
@@ -230,7 +224,7 @@ class UIController {
         }
     }
     
-    // ========== GAME STATE VISUALS (Called from game loop when needed) ==========
+    // GAME STATE VISUALS (Called from game loop when needed)
     static updateGameStateVisuals() {
         switch (gameState.currentState) {
             case 'paused':
@@ -267,14 +261,10 @@ class UIController {
                     this.hideLevelCompleteMessage();
                 }
                 break;
-                
-            default:
-                // Menu or other states
-                break;
         }
     }
     
-    // ========== INPUT HELPERS ==========
+    // INPUT HELPERS
     static focusPlayerInput() {
         if (elements.playerNameInput) {
             elements.playerNameInput.focus();
@@ -287,12 +277,12 @@ class UIController {
         }
     }
     
-    // ========== PUBLIC API FOR GAME.JS ==========
+    // PUBLIC API FOR GAME.JS
     static handleStartGame() {
-        console.log('🎮 Start game requested');
+        console.log('Start game requested');
         
         if (!elements.playerNameInput) {
-            console.error('❌ Player name input not found');
+            console.error('Player name input not found');
             return false;
         }
         
@@ -321,18 +311,18 @@ class UIController {
             // Switch to game view
             this.showGameView();
             
-            console.log(`✅ UI prepared for game start: ${playerName}`);
+            console.log(`UI prepared for game start: ${playerName}`);
             return true;
             
         } catch (error) {
-            console.error('❌ Error starting game:', error);
+            console.error('Error starting game:', error);
             alert(`Failed to start game: ${error.message}`);
             return false;
         }
     }
     
     static async handleQuitToMenu() {
-        console.log('🏠 Quit to menu requested');
+        console.log('Quit to menu requested');
         
         try {
             // Stop the game
@@ -341,28 +331,28 @@ class UIController {
             // Return to menu state
             returnToMenu();
             
-            // Show menu view
-            this.showMainMenu();
+            // Reset API flag to get fresh scores
+            this.resetApiCallFlag();
             
-            // Refresh top 5 scores
-            await loadAndDisplayTop5();
+            // Show menu view (this will trigger API call)
+            this.showMainMenu();
             
             // Clear and focus input
             this.clearPlayerInput();
             this.focusPlayerInput();
             
-            console.log('✅ Returned to menu');
+            console.log('Returned to menu');
             
         } catch (error) {
-            console.error('❌ Error returning to menu:', error);
+            console.error('Error returning to menu:', error);
         }
     }
     
     static async handlePlayAgain() {
-        console.log('🔄 Play again requested');
+        console.log('Play again requested');
         
         try {
-            // Hide all modals
+            // Hide game over modal FIRST
             this.hideAllModals();
             
             // Get current player name
@@ -374,45 +364,48 @@ class UIController {
                 return false;
             }
             
+            // Reset UI state completely
+            this.activeModal = null;
+            
             // Start new game with same player
             const success = startNewGame(playerName);
             if (!success) {
                 throw new Error('Failed to restart game state');
             }
             
-            // Switch to game view
+            // Ensure we're in game view, not menu
             this.showGameView();
             
-            console.log(`✅ Game restart prepared for ${playerName}`);
+            console.log(`Game restart prepared for ${playerName}`);
             return true;
             
         } catch (error) {
-            console.error('❌ Error restarting game:', error);
+            console.error('Error restarting game:', error);
             alert(`Failed to restart: ${error.message}`);
             await this.handleQuitToMenu();
             return false;
         }
     }
     
-    // ========== CLEANUP ==========
+    // CLEANUP
     static cleanup() {
         if (!this.initialized) return;
         
         this.hideAllModals();
         this.initialized = false;
         
-        console.log('🧹 UI Controller cleaned up');
+        console.log('UI Controller cleaned up');
     }
     
-    // ========== DEBUG HELPERS ==========
+    // DEBUG HELPERS
     static getDebugInfo() {
         return {
             initialized: this.initialized,
             activeModal: this.activeModal,
-            lastDisplayValues: { ...this.lastDisplayValues }
+            lastDisplayValues: { ...this.lastDisplayValues },
+            apiCalled: this.showMainMenu.apiCalled
         };
     }
 }
 
-// ========== EXPORT ==========
 export default UIController;

@@ -1,7 +1,4 @@
-/**
- * CONSTANTS.JS - Game Constants (CLEANED)
- * Removed unused KEYS and KEY_CODES - we only use 4 keys now
- */
+// Removed unused KEYS and KEY_CODES - we only use 4 keys now
 
 // ========== GAME DIMENSIONS ==========
 export const GAME_WIDTH = 1200;

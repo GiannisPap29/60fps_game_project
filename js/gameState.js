@@ -236,7 +236,7 @@ export function resetGameState() {
 }
 
 export function startNewGame(playerName) {
-    console.log('🎮 Starting new game...');
+    console.log('Starting new game...');
     
     // Validate player name
     if (!playerName || playerName.trim().length === 0) {
@@ -247,8 +247,15 @@ export function startNewGame(playerName) {
         throw new Error('Player name too long (max 20 characters)');
     }
     
-    // Reset state first
+    // Complete state reset first
     resetGameState();
+    
+    // CRITICAL FIX: Reset score submission guard for new game
+    import('./player.js').then(({ resetScoreSubmission }) => {
+        if (resetScoreSubmission) {
+            resetScoreSubmission();
+        }
+    });
     
     // Set player name and game state
     gameState.playerName = playerName.trim();
@@ -260,7 +267,8 @@ export function startNewGame(playerName) {
     startGameTimer();
     gameState.levelStats.startTime = Date.now();
     
-    console.log(`✅ New game started for player: ${gameState.playerName}`);
+    console.log(`New game started for player: ${gameState.playerName}`);
+    console.log(`Game state: ${gameState.currentState}`);
     return true;
 }
 
@@ -305,15 +313,19 @@ export function levelComplete() {
 }
 
 export function gameOver() {
-    console.log('💀 Game Over');
+    console.log('Game Over triggered');
     
+    // CRITICAL FIX: Set state immediately to prevent loops
     gameState.currentState = GAME_STATES.GAME_OVER;
     gameState.isPlaying = false;
+    gameState.isPaused = false;
+    
     stopGameTimer();
     gameState.levelStats.endTime = Date.now();
     
-    console.log(`🏁 Final Score: ${gameState.score} points`);
-    console.log(`⏱️ Game Duration: ${getFormattedGameTime()}`);
+    console.log(`Final Score: ${gameState.score} points`);
+    console.log(`Game Duration: ${getFormattedGameTime()}`);
+    console.log(`Game state set to: ${gameState.currentState}`);
     
     return {
         finalScore: gameState.score,
@@ -366,13 +378,7 @@ export function loseLife() {
     return true; // Still alive
 }
 
-export function addLife() {
-    if (gameState.lives < 5) {
-        gameState.lives++;
-        console.log(`💚 Extra life! Lives: ${gameState.lives}`);
-    }
-    return gameState.lives;
-}
+
 
 // ========== LEVEL MESSAGE HELPERS ==========
 export function getLevelCompleteMessage(levelNumber) {

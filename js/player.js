@@ -1,6 +1,6 @@
 /**
- * PLAYER.JS - Simple Leaderboard System (UPDATED)
- * Better integration with new architecture and proper error handling
+ * PLAYER.JS - FIXED - API Only When Main Menu Is Visible
+ * No automatic loading, only on-demand when menu is shown
  */
 
 import { PLAYER_CONFIG } from './constants.js';
@@ -9,25 +9,31 @@ import { elements, gameState, getFormattedGameTime } from './gameState.js';
 // ========== API CONFIGURATION ==========
 const API_BASE = 'http://localhost:8080/api';
 
-// ========== INITIALIZATION ==========
+// ========== SUBMISSION GUARD ==========
+let scoreSubmissionInProgress = false;
+let lastGameSessionId = null;
+
+// ========== INITIALIZATION - NO AUTOMATIC API CALL ==========
 export async function initPlayer() {
-    console.log('👤 Initializing player system...');
+    console.log('Initializing player system...');
     
-    // Load and display top 5 scores
-    await loadAndDisplayTop5();
+    // Reset submission guard for new session
+    scoreSubmissionInProgress = false;
+    lastGameSessionId = null;
     
-    // Setup score submission (when game ends)
+    // REMOVED: No automatic API call on init
+    // Only setup score submission listener
     setupScoreSubmission();
     
-    console.log('✅ Player system initialized');
+    console.log('Player system initialized (no API call made)');
 }
 
-// ========== TOP 5 SCORES DISPLAY ==========
+// ========== MANUAL API CALL - ONLY WHEN REQUESTED ==========
 export async function loadAndDisplayTop5() {
-    console.log('📊 Loading top 5 scores...');
+    console.log('Loading top 5 scores on demand...');
     
     if (!elements.highscoresList) {
-        console.warn('⚠️ Highscores list element not found');
+        console.warn('Highscores list element not found');
         return;
     }
     
@@ -50,19 +56,20 @@ export async function loadAndDisplayTop5() {
         const scores = await response.json();
         displayTop5Scores(scores || []);
         
-        console.log(`✅ Loaded ${scores?.length || 0} top scores`);
+        console.log(`Loaded ${scores?.length || 0} top scores`);
         
     } catch (error) {
-        console.error('❌ Error loading top 5 scores:', error);
+        console.error('Error loading top 5 scores:', error);
         displayTop5Error(error.message);
     }
 }
 
+// ========== DISPLAY FUNCTIONS ==========
 function displayTop5Scores(scores) {
     if (!scores || scores.length === 0) {
         elements.highscoresList.innerHTML = `
             <div class="no-scores">
-                <p>🎯 No scores yet!</p>
+                <p>No scores yet!</p>
                 <p>Be the first to play!</p>
             </div>
         `;
@@ -92,7 +99,7 @@ function displayTop5Scores(scores) {
 function displayTop5Error(errorMessage) {
     elements.highscoresList.innerHTML = `
         <div class="error-message">
-            <p>❌ Could not load scores</p>
+            <p>Could not load scores</p>
             <p>Server Error: ${escapeHtml(errorMessage)}</p>
             <p><small>Make sure API server is running on port 8080</small></p>
         </div>
@@ -109,19 +116,34 @@ function getRankMedal(rank) {
 }
 
 // ========== SCORE SUBMISSION ==========
+let eventListenerAdded = false;
+
 function setupScoreSubmission() {
+    // Only add event listener once
+    if (eventListenerAdded) {
+        console.log('Score submission already set up, skipping...');
+        return;
+    }
+    
     // Listen for game over event
     document.addEventListener('gameOver', handleGameOver);
+    eventListenerAdded = true;
     
-    console.log('🎮 Score submission event listener set up');
+    console.log('Score submission event listener set up');
 }
 
 async function handleGameOver() {
-    console.log('🎮 Game over - preparing score submission...');
+    console.log('Game over event received');
+    
+    // Prevent any concurrent submissions
+    if (scoreSubmissionInProgress) {
+        console.log('Score submission already in progress, ignoring duplicate event');
+        return;
+    }
     
     // Validate game state
     if (!gameState) {
-        console.error('❌ Game state not available for score submission');
+        console.error('Game state not available for score submission');
         return;
     }
     
@@ -129,43 +151,63 @@ async function handleGameOver() {
     const finalScore = gameState.score || 0;
     const gameTime = getFormattedGameTime ? getFormattedGameTime() : '00:00';
     
-    console.log('📋 Score submission data:');
+    // Create unique identifier for this game session
+    const currentSessionId = `${playerName}-${finalScore}-${gameTime}-${Date.now()}`;
+    
+    // Check if this exact session was already processed
+    if (lastGameSessionId === currentSessionId) {
+        console.log('Identical game session already processed, skipping...');
+        return;
+    }
+    
+    console.log('Processing score submission:');
     console.log('  - Player name:', playerName);
     console.log('  - Final score:', finalScore);
     console.log('  - Game time:', gameTime);
+    console.log('  - Session ID:', currentSessionId);
     
     // Don't submit zero scores or invalid data
     if (finalScore <= 0) {
-        console.log('⚠️ Zero score - not submitting to leaderboard');
-        await loadAndDisplayTop5(); // Just refresh the display
+        console.log('Zero score - not submitting to leaderboard');
+        lastGameSessionId = currentSessionId;
         return;
     }
     
     if (!playerName || playerName.trim().length === 0) {
-        console.log('⚠️ Invalid player name - not submitting to leaderboard');
-        await loadAndDisplayTop5();
+        console.log('Invalid player name - not submitting to leaderboard');
+        lastGameSessionId = currentSessionId;
         return;
     }
     
     try {
+        // Set submission guard FIRST
+        scoreSubmissionInProgress = true;
+        lastGameSessionId = currentSessionId;
+        
+        console.log('Submitting score to API...');
+        
         // Submit score to API
         await submitScore(playerName, finalScore, gameTime);
         
-        // Refresh top 5 display
+        console.log('Score submitted successfully, refreshing leaderboard...');
+        
+        // Refresh leaderboard after successful submission
         await loadAndDisplayTop5();
         
-        console.log('✅ Score submitted successfully');
+        console.log('Score submission process completed successfully');
         
     } catch (error) {
-        console.error('❌ Score submission failed:', error);
-        
-        // Still refresh the display in case of network errors
-        await loadAndDisplayTop5();
+        console.error('Score submission failed:', error);
+        // Reset on failure so user could potentially try again
+        lastGameSessionId = null;
+    } finally {
+        // Always reset the progress flag
+        scoreSubmissionInProgress = false;
     }
 }
 
 async function submitScore(playerName, score, time) {
-    console.log(`📤 Submitting score: ${playerName} - ${score} points (${time})`);
+    console.log(`Submitting score: ${playerName} - ${score} points (${time})`);
     
     // Validate inputs before submission
     if (!playerName || playerName.trim().length === 0) {
@@ -181,8 +223,8 @@ async function submitScore(playerName, score, time) {
     }
     
     const requestData = {
-        name: playerName.trim().substring(0, 20), // Ensure max length
-        score: Math.floor(score), // Ensure integer
+        name: playerName.trim().substring(0, 20),
+        score: Math.floor(score),
         time: time
     };
     
@@ -201,7 +243,7 @@ async function submitScore(playerName, score, time) {
     }
     
     const result = await response.json();
-    console.log('✅ Score submitted:', result);
+    console.log('Score submitted:', result);
     
     return result;
 }
@@ -225,7 +267,6 @@ export function validatePlayerName(name) {
         };
     }
     
-    // Basic sanitization - remove potentially problematic characters
     const sanitized = trimmed.replace(/[<>"'&]/g, '');
     
     if (sanitized.length === 0) {
@@ -247,19 +288,11 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// ========== MANUAL SCORE SUBMISSION TRIGGER ==========
-export function triggerScoreSubmission() {
-    console.log('🎯 Manual score submission triggered');
-    
-    // Create and dispatch the game over event
-    const event = new CustomEvent('gameOver', {
-        detail: {
-            source: 'manual',
-            timestamp: Date.now()
-        }
-    });
-    
-    document.dispatchEvent(event);
+// ========== RESET SUBMISSION GUARD ==========
+export function resetScoreSubmission() {
+    console.log('Resetting score submission guard for new game');
+    scoreSubmissionInProgress = false;
+    lastGameSessionId = null;
 }
 
 // ========== DEBUG HELPERS ==========
@@ -272,12 +305,12 @@ export function getPlayerDebugInfo() {
             gameDuration: gameState?.gameDuration
         },
         apiBase: API_BASE,
+        scoreSubmissionInProgress,
+        lastGameSessionId,
+        eventListenerAdded,
         elements: {
             highscoresList: !!elements.highscoresList,
             playerNameInput: !!elements.playerNameInput
-        },
-        lastSubmission: {
-            // Could track last submission details here
         }
     };
 }
