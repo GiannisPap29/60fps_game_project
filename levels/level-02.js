@@ -1,3 +1,7 @@
+//  change in production ! 
+
+// for development we dont use the right values for the levels 
+
 /**
  * LEVEL 02 - Pyramid Challenge
  * Pyramid-shaped level with mixed tile types

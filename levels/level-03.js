@@ -1,3 +1,8 @@
+
+
+//  change in production ! 
+
+// for development we dont use the right values for the levels 
 /**
  * LEVEL 03 - Wall Breaker
  * More challenging wall pattern with strategic gaps

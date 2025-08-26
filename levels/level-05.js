@@ -1,3 +1,7 @@
+//  change in production ! 
+
+// for development we dont use the right values for the levels 
+
 /**
  * LEVEL 05 - The Gauntlet
  * Challenging level with mixed patterns and strategic placement

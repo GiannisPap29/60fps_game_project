@@ -1,7 +1,9 @@
-/**
- * LEVEL 01 - Tutorial Level
- * Simple introduction level with basic tiles
- */
+//  change in production ! 
+
+// for development we dont use the right values for the levels 
+//   LEVEL 01 - Tutorial Level
+//   Simple introduction level with basic tiles
+//  
 
 // Tile types: 0=EMPTY, 1=WEAK, 2=NORMAL, 3=STRONG
 export const levelData = [

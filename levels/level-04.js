@@ -1,3 +1,6 @@
+//  change in production ! 
+
+// for development we dont use the right values for the levels 
 /**
  * LEVEL 04 - Diamond Formation
  * Diamond-shaped challenge with tough center
