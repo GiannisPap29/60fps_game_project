@@ -1,7 +1,6 @@
 /**
- * GAMESTATE.JS - Pure Game State Management (CLEANED)
- * Removed: UI manipulation, input handling, DOM updates
- * Focus: State management, state transitions, data integrity only
+ * GAMESTATE.JS - Pure Game State Management (FIXED)
+ * Removed button element references that no longer exist
  */
 
 import { 
@@ -23,15 +22,15 @@ export const gameState = {
     isPlaying: false,
     isPaused: false,
     
-    // Player info - Clean player name handling
-    playerName: '', // Set once when starting game, never reset unnecessarily
+    // Player info
+    playerName: '',
     score: 0,
     lives: INITIAL_LIVES,
     
     // Game timing
     gameStartTime: 0,
     gameEndTime: 0,
-    gameDuration: 0, // in seconds
+    gameDuration: 0,
     
     // Level progress
     currentLevel: 1,
@@ -75,14 +74,14 @@ export const gameState = {
     }
 };
 
-// ========== DOM ELEMENTS (UNCHANGED) ==========
+// ========== DOM ELEMENTS (UPDATED - NO BUTTONS) ==========
 export const elements = {
     // Sections
     playerSection: null,
     gameContainer: null,
     
-    // Main menu
-    gameStartBtn: null,
+    // Main menu (NO BUTTONS)
+    playerNameInput: null,
     highscoresSection: null,
     highscoresList: null,
     
@@ -99,36 +98,13 @@ export const elements = {
     paddle: null,
     bricksContainer: null,
     
-    // Game messages
+    // Game messages (NO BUTTONS)
     levelCompleteMsg: null,
     gameOverMsg: null,
-    pauseMenu: null,
-    resumeBtn: null,
-    quitBtn: null,
-    
-    // Score submission modal
-    scoreSubmissionModal: null,
-    finalScoreDisplay: null,
-    finalTimeDisplay: null,
-    playerNameInput: null,
-    submitScoreBtn: null,
-    
-    // Leaderboard modal
-    leaderboardModal: null,
-    playerStatsDisplay: null,
-    congratsText: null,
-    leaderboardTable: null,
-    leaderboardBody: null,
-    paginationControls: null,
-    prevPageBtn: null,
-    nextPageBtn: null,
-    pageInfo: null,
-    playAgainBtn: null,
-    backToMenuBtn: null,
-    quitToMenuBtn: null
+    pauseMenu: null
 };
 
-// ========== DOM ELEMENTS INITIALIZATION (UNCHANGED) ==========
+// ========== DOM ELEMENTS INITIALIZATION (UPDATED) ==========
 export function initElements() {
     console.log('🎮 Initializing DOM elements...');
     
@@ -137,8 +113,7 @@ export function initElements() {
         elements.playerSection = document.getElementById('playerSection');
         elements.gameContainer = document.getElementById('gameContainer');
         
-        // Main menu
-        elements.gameStartBtn = document.getElementById('startGame');
+        // Main menu (NO BUTTONS)
         elements.playerNameInput = document.getElementById('playerNameInput');
         elements.highscoresSection = document.getElementById('highscoresSection');
         elements.highscoresList = document.getElementById('highscoresList');
@@ -156,36 +131,14 @@ export function initElements() {
         elements.paddle = document.getElementById('paddle');
         elements.bricksContainer = document.getElementById('bricksContainer');
         
-        // Game messages
+        // Game messages (NO BUTTONS)
         elements.levelCompleteMsg = document.getElementById('levelComplete');
         elements.gameOverMsg = document.getElementById('gameOver');
         elements.pauseMenu = document.getElementById('pauseMenu');
-        elements.resumeBtn = document.getElementById('resumeGame');
-        elements.quitBtn = document.getElementById('quitGame');
         
-        // Score submission modal
-        elements.scoreSubmissionModal = document.getElementById('scoreSubmissionModal');
-        elements.finalScoreDisplay = document.getElementById('finalScoreDisplay');
-        elements.finalTimeDisplay = document.getElementById('finalTimeDisplay');
-        elements.submitScoreBtn = document.getElementById('submitScore');
-        
-        // Leaderboard modal
-        elements.leaderboardModal = document.getElementById('leaderboardModal');
-        elements.playerStatsDisplay = document.getElementById('playerStatsDisplay');
-        elements.congratsText = document.getElementById('congratsText');
-        elements.leaderboardTable = document.getElementById('leaderboardTable');
-        elements.leaderboardBody = document.getElementById('leaderboardBody');
-        elements.paginationControls = document.getElementById('paginationControls');
-        elements.prevPageBtn = document.getElementById('prevPage');
-        elements.nextPageBtn = document.getElementById('nextPage');
-        elements.pageInfo = document.getElementById('pageInfo');
-        elements.playAgainBtn = document.getElementById('playAgain');
-        elements.backToMenuBtn = document.getElementById('backToMenu');
-        elements.quitToMenuBtn = document.getElementById('quitToMenuBtn');
-        
-        // Verify critical elements exist
+        // Verify critical elements exist (UPDATED LIST)
         const criticalElements = [
-            'playerSection', 'gameContainer', 'gameStartBtn',
+            'playerSection', 'gameContainer', 'playerNameInput',
             'ball', 'paddle', 'bricksContainer', 'highscoresList'
         ];
         
@@ -243,8 +196,6 @@ export function getFormattedGameTime() {
 export function resetGameState() {
     console.log('🔄 Resetting game state...');
     
-    // Clean reset - don't save/restore playerName unnecessarily
-    // playerName should only be set when actually starting a game
     gameState.score = 0;
     gameState.lives = INITIAL_LIVES;
     gameState.currentLevel = 1;
@@ -313,7 +264,7 @@ export function startNewGame(playerName) {
     return true;
 }
 
-// ========== STATE TRANSITION FUNCTIONS (NO UI MANIPULATION) ==========
+// ========== STATE TRANSITION FUNCTIONS ==========
 export function pauseGame() {
     if (gameState.currentState === GAME_STATES.PLAYING) {
         gameState.currentState = GAME_STATES.PAUSED;
@@ -391,7 +342,6 @@ export function returnToMenu() {
     console.log('🏠 Returning to menu');
     
     resetGameState();
-    // Don't clear playerName here - let UI handle it
     return true;
 }
 
@@ -410,7 +360,6 @@ export function loseLife() {
     console.log(`💔 Life lost. Lives remaining: ${gameState.lives}`);
     
     if (gameState.lives <= 0) {
-        // Don't call gameOver() here - let the caller handle it
         return false; // No lives remaining
     }
     
@@ -418,7 +367,7 @@ export function loseLife() {
 }
 
 export function addLife() {
-    if (gameState.lives < 5) { // Max 5 lives
+    if (gameState.lives < 5) {
         gameState.lives++;
         console.log(`💚 Extra life! Lives: ${gameState.lives}`);
     }
@@ -490,7 +439,6 @@ export function updateFrameStats(frameTime) {
 export function validateGameState() {
     const issues = [];
     
-    // Check for invalid values
     if (gameState.score < 0) {
         issues.push('Negative score');
         gameState.score = 0;
@@ -589,25 +537,6 @@ export function getStateDebugInfo() {
             lastFrameTime: gameState.lastFrameTime
         }
     };
-}
-
-export function forceState(newState) {
-    // For debugging only - allows forcing any state
-    const oldState = gameState.currentState;
-    gameState.currentState = newState;
-    gameState.isPlaying = (newState === GAME_STATES.PLAYING);
-    gameState.isPaused = (newState === GAME_STATES.PAUSED);
-    
-    console.log(`🔧 DEBUG: Forced state change ${oldState} -> ${newState}`);
-    return oldState;
-}
-
-// ========== UTILITY FUNCTIONS ==========
-export function hideAllModals() {
-    // This function should NOT manipulate DOM directly
-    // It should be handled by UI controller
-    // Keep this for backward compatibility but mark as deprecated
-    console.warn('⚠️ hideAllModals() is deprecated - use UI controller instead');
 }
 
 // Export for external access

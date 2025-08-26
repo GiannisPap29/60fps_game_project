@@ -1,6 +1,6 @@
 /**
- * CONSTANTS.JS - All Game Constants
- * Simple configuration for our Arkanoid remake
+ * CONSTANTS.JS - Game Constants (CLEANED)
+ * Removed unused KEYS and KEY_CODES - we only use 4 keys now
  */
 
 // ========== GAME DIMENSIONS ==========
@@ -50,8 +50,8 @@ export const BRICK_START_Y = 80;    // Top margin (below HUD)
 
 // ========== BALL PROPERTIES ==========
 export const BALL_RADIUS = 8;
-export const BALL_SPEED = 200;      // Pixels per second
-export const BALL_MIN_SPEED = 100;
+export const BALL_SPEED = 400;      // Pixels per second
+export const BALL_MIN_SPEED = 400;
 export const BALL_MAX_SPEED = 400;
 
 // ========== PADDLE PROPERTIES ==========
@@ -67,17 +67,6 @@ export const MAX_LIVES = 5;
 // ========== PHYSICS ==========
 export const FRAME_RATE = 60;
 export const FRAME_TIME = 1000 / FRAME_RATE;  // ~16.67ms per frame
-
-// ========== INPUT KEYS ==========
-export const KEYS = {
-    LEFT: 'ArrowLeft',
-    RIGHT: 'ArrowRight',
-    A: 'KeyA',
-    D: 'KeyD',
-    SPACE: 'Space',         
-    ESCAPE: 'Escape',
-    ENTER: 'Enter'
-};
 
 // ========== GAME STATES ==========
 export const GAME_STATES = {
@@ -116,9 +105,7 @@ export const PLAYER_CONFIG = {
     MAX_HIGH_SCORES: 10
 };
 
-
-
-// Add this to your constants.js file:
+// ========== LEVEL MESSAGES ==========
 export const LEVEL_MESSAGES = {
     1: {
         title: "Tutorial Complete!",
@@ -145,7 +132,6 @@ export const LEVEL_MESSAGES = {
         message: "Incredible! You've beaten the gauntlet!",
         tip: "You're becoming a true Arkanoid master!"
     },
-    // Add more levels...
     default: {
         title: "Level Complete!",
         message: "Outstanding performance!",

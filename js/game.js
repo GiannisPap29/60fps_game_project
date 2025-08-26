@@ -1,7 +1,6 @@
 /**
- * GAME.JS - Main Game Loop and Coordination (CLEANED)
- * Removed: Input handling, UI event setup, duplicate state management
- * Focus: Game loop, state coordination, game flow only
+ * GAME.JS - FIXED - Removed Complex Timestamp Logic
+ * Simple level advance handling, no more infinite loops
  */
 
 import { GAME_STATES } from './constants.js';
@@ -26,7 +25,6 @@ import {
     updateBallPhysics, 
     updatePaddlePhysics, 
     checkAllCollisions,
-    handlePhysicsInput,
     resetBallToStart
 } from './physics.js';
 
@@ -64,14 +62,15 @@ function gameLoop(currentTime) {
     // Render everything
     render();
     
+    // Update UI (HUD) - now called from main game loop
+    UIController.updateHUD();
+    UIController.updateGameStateVisuals();
+    
     // Continue the loop
     animationFrameId = requestAnimationFrame(gameLoop);
 }
 
 function update(deltaTime) {
-    // Always handle input, regardless of game state
-    handleGameInput();
-    
     // Only update physics if game is playing and not paused
     if (gameState.currentState !== GAME_STATES.PLAYING) {
         return;
@@ -80,12 +79,9 @@ function update(deltaTime) {
     // Update game timer
     updateGameTimer();
     
-    // Update physics (including physics input like ball launch)
+    // Update physics
     updatePaddlePhysics(deltaTime);
     updateBallPhysics(deltaTime);
-    
-    // Handle physics input (ball launch, etc.)
-    handlePhysicsInput();
     
     // Check collisions
     checkAllCollisions();
@@ -96,43 +92,18 @@ function update(deltaTime) {
     }
 }
 
-// ========== CLEAN INPUT HANDLING ==========
-let lastLevelAdvance = 0;
+// ========== REMOVED: Complex Input Handling ==========
+// handleGameInput() - REMOVED (now handled by InputManager directly)
+// togglePause() - REMOVED (now handled by InputManager directly)
+// All the complex timestamp logic - REMOVED
 
-function handleGameInput() {
-    const now = Date.now();
-    
-    // Pause/Resume
-    if (InputManager.isPausePressed()) {
-        togglePause();
-    }
-    
-    // Level complete with cooldown
-    if (gameState.currentState === GAME_STATES.LEVEL_COMPLETE) {
-        if (InputManager.isKeyJustPressed('Space') && (now - lastLevelAdvance) > 500) {
-            console.log('Space detected in level complete - advancing!');
-            lastLevelAdvance = now;
-            advanceToNextLevel();
-        }
-    }
-}
-
-function togglePause() {
-    if (gameState.currentState === GAME_STATES.PLAYING) {
-        pauseGame();
-        console.log('⏸️ Game paused');
-    } else if (gameState.currentState === GAME_STATES.PAUSED) {
-        resumeGame();
-        showMessage('Resumed', 1000);
-        console.log('▶️ Game resumed');
-    }
-}
-
-async function advanceToNextLevel() {
+// ========== SIMPLIFIED LEVEL ADVANCE ==========
+export async function advanceToNextLevel() {
     console.log('➡️ Advancing to next level...');
     
     try {
-        const success = await nextLevel();
+        // Call levels.js nextLevel(), not gameState.nextLevel()
+        const success = await import('./levels.js').then(({ nextLevel }) => nextLevel());
         
         if (success) {
             resetBallToStart();
@@ -150,28 +121,18 @@ async function advanceToNextLevel() {
     }
 }
 
-// ========== INPUT SYSTEM SETUP ==========
-function setupInputCallbacks() {
-    console.log('🎮 Setting up input callbacks...');
-    
-    // Register for input events (instead of direct event listeners)
-    InputManager.onKeyPressed((keyCode) => {
-        // Handle special input cases that need immediate response
-        if (keyCode === 'visibility:hidden' && gameState.currentState === GAME_STATES.PLAYING) {
-            // Auto-pause when page is hidden
-            pauseGame();
-            console.log('⏸️ Auto-paused (page hidden)');
-        }
-    });
-    
-    console.log('✅ Input callbacks set up');
-}
-
 // ========== GAME MANAGEMENT ==========
 export async function startGame() {
     if (!gameInitialized) {
         console.error('❌ Game not initialized! Call initGame() first.');
         return false;
+    }
+    
+    // Prevent starting if already running
+    if (gameRunning) {
+        console.log('⚠️ Game loop already running - stopping existing loop first');
+        stopGame();
+        await new Promise(resolve => setTimeout(resolve, 100));
     }
     
     console.log('🎮 Starting game loop...');
@@ -256,7 +217,7 @@ export function endGame() {
     console.log('✅ Game ended');
 }
 
-// ========== INITIALIZATION (CLEANED) ==========
+// ========== INITIALIZATION ==========
 export async function initGame() {
     console.log('🚀 Initializing Arkanoid Remake...');
     
@@ -268,7 +229,6 @@ export async function initGame() {
         
         // Initialize input system FIRST
         InputManager.init();
-        setupInputCallbacks();
         
         // Initialize rendering system
         initRendering();
@@ -276,14 +236,14 @@ export async function initGame() {
         // Initialize player system (loads top 5 scores)
         await initPlayer();
         
-        // Initialize UI controller (handles all UI events and display)
+        // Initialize UI controller
         await UIController.init();
         
         // Mark as initialized
         gameInitialized = true;
         
         console.log('✅ Game initialization complete!');
-        console.log('🎮 Ready to play! Click Start Game.');
+        console.log('🎮 Ready to play! Enter name and press ENTER.');
         
         return true;
         
@@ -294,7 +254,7 @@ export async function initGame() {
     }
 }
 
-// ========== GAME EVENTS (CLEANED) ==========
+// ========== GAME EVENTS ==========
 export function onBallLost() {
     console.log('💔 Ball lost event');
     shakeScreen(3, 200);
@@ -373,11 +333,8 @@ window.GameDebug = {
     stopGame,
     restartGame,
     endGame,
-    advanceToNextLevel,  // ADD this line
+    advanceToNextLevel,
     gameState,
     elements,
     InputManager
 };
-
-// Also ADD this export at the top level:
-export { advanceToNextLevel };

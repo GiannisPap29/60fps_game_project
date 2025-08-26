@@ -1,6 +1,6 @@
 /**
- * LEVELS.JS - Level Management (UPDATED)
- * Now uses events for UI communication instead of direct calls
+ * LEVELS.JS - Level Management (FIXED)
+ * Only loads specific level files, no random generation
  */
 
 import { TILE_TYPES, SCORING } from './constants.js';
@@ -12,112 +12,89 @@ export async function loadLevel(levelNumber) {
     console.log(`📄 Loading level ${levelNumber}...`);
     
     try {
-        // Try to load from file first
+        // Only load from files - no generated levels
         const levelFileName = `levels/level-${levelNumber.toString().padStart(2, '0')}.js`;
         const response = await fetch(levelFileName);
         
         if (!response.ok) {
-            console.log(`📄 Level file not found: ${levelFileName}`);
-            return generateSimpleLevel(levelNumber);
+            throw new Error(`Level file not found: ${levelFileName}`);
         }
         
         const moduleText = await response.text();
         
-        // Simple extraction of levelData array
+        // Extract levelData array
         const levelDataMatch = moduleText.match(/export\s+const\s+levelData\s*=\s*(\[[\s\S]*?\]);/);
         
-        if (levelDataMatch) {
-            const levelDataString = levelDataMatch[1];
-            const levelData = Function('"use strict"; return (' + levelDataString + ')')();
-            
-            if (validateLevelData(levelData)) {
-                console.log(`✅ Level ${levelNumber} loaded from file`);
-                return levelData;
-            }
+        if (!levelDataMatch) {
+            throw new Error(`Could not find levelData in ${levelFileName}`);
         }
         
-        console.log(`⚠️ Failed to parse level file, using generated level`);
-        return generateSimpleLevel(levelNumber);
+        const levelDataString = levelDataMatch[1];
+        const levelData = Function('"use strict"; return (' + levelDataString + ')')();
+        
+        if (!validateLevelData(levelData)) {
+            throw new Error(`Invalid level data in ${levelFileName}`);
+        }
+        
+        console.log(`✅ Level ${levelNumber} loaded from file`);
+        return levelData;
         
     } catch (error) {
-        console.log(`⚠️ Error loading level ${levelNumber}, using generated level:`, error);
-        return generateSimpleLevel(levelNumber);
+        console.error(`❌ Failed to load level ${levelNumber}:`, error);
+        throw error; // Re-throw so caller knows it failed
     }
 }
 
-// ========== SIMPLE FALLBACK GENERATION ==========
-function generateSimpleLevel(levelNumber) {
-    console.log(`🔧 Generating simple level ${levelNumber}`);
-    
-    const { EMPTY, WEAK, NORMAL, STRONG } = TILE_TYPES;
-    
-    // Simple patterns based on level number
-    const patterns = [
-        // Pattern 0 - Simple rows
-        [
-            [WEAK, WEAK, WEAK, WEAK, WEAK, WEAK, WEAK, WEAK],
-            [NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL],
-            [EMPTY, EMPTY, STRONG, STRONG, STRONG, STRONG, EMPTY, EMPTY]
-        ],
-        
-        // Pattern 1 - Pyramid
-        [
-            [EMPTY, EMPTY, EMPTY, WEAK, WEAK, EMPTY, EMPTY, EMPTY],
-            [EMPTY, EMPTY, NORMAL, NORMAL, NORMAL, NORMAL, EMPTY, EMPTY],
-            [EMPTY, STRONG, STRONG, STRONG, STRONG, STRONG, STRONG, EMPTY],
-            [WEAK, WEAK, WEAK, WEAK, WEAK, WEAK, WEAK, WEAK]
-        ],
-        
-        // Pattern 2 - Wall
-        [
-            [WEAK, EMPTY, WEAK, EMPTY, WEAK, EMPTY, WEAK, EMPTY],
-            [NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL],
-            [STRONG, EMPTY, STRONG, EMPTY, STRONG, EMPTY, STRONG, EMPTY],
-            [NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL, NORMAL]
-        ]
-    ];
-    
-    const patternIndex = (levelNumber - 1) % patterns.length;
-    return patterns[patternIndex];
-}
-
-// ========== LEVEL MANAGEMENT ==========
+// ========== LEVEL MANAGEMENT (WITH DEBUG) ==========
 export async function startLevel(levelNumber) {
-    console.log(`🎯 Starting level ${levelNumber}...`);
+    console.log(`🎯 STARTLEVEL: Starting level ${levelNumber}...`);
     
     try {
-        // Load level data
+        // Load level data (only from files)
+        console.log(`📄 STARTLEVEL: Loading level data for ${levelNumber}`);
         const levelData = await loadLevel(levelNumber);
+        console.log(`📄 STARTLEVEL: Level data loaded:`, levelData);
         
         // Clear existing tiles
+        console.log(`🧹 STARTLEVEL: Clearing existing tiles`);
         clearAllTiles();
         
         // Create new tile grid
+        console.log(`🧱 STARTLEVEL: Creating tile grid`);
         const tiles = createTileGrid(levelData);
+        console.log(`🧱 STARTLEVEL: Created ${tiles.length} tiles`);
         
         if (tiles.length === 0) {
-            throw new Error('Level contains no tiles');
+            throw new Error('Failed to create tiles from level data');
         }
         
         // Update game state
+        console.log(`🎮 STARTLEVEL: Updating game state to level ${levelNumber}`);
         gameState.currentLevel = levelNumber;
         gameState.levelStats.startTime = Date.now();
         gameState.levelStats.livesLost = 0;
         gameState.levelStats.perfect = false;
         
         // Update UI display
+        console.log(`🖥️ STARTLEVEL: Updating level display`);
         updateLevelDisplay();
         
-        console.log(`✅ Level ${levelNumber} started with ${tiles.length} tiles`);
+        console.log(`✅ STARTLEVEL: Level ${levelNumber} started with ${tiles.length} tiles`);
         return true;
         
     } catch (error) {
-        console.error(`❌ Failed to start level ${levelNumber}:`, error);
+        console.error(`❌ STARTLEVEL: Failed to start level ${levelNumber}:`, error);
         return false;
     }
 }
 
+// ========== LEVEL COMPLETION CHECK ==========
 export function checkLevelComplete() {
+    // Only check if we're actually playing
+    if (gameState.currentState !== 'playing') {
+        return false;
+    }
+    
     if (isLevelComplete()) {
         console.log(`🎉 Level ${gameState.currentLevel} completed!`);
         
@@ -131,7 +108,7 @@ export function checkLevelComplete() {
         // Update level stats
         gameState.levelStats.endTime = Date.now();
         
-        // Trigger level complete state (this will handle UI display)
+        // Trigger level complete state
         levelComplete();
         
         // Emit event for UI controller
@@ -163,24 +140,33 @@ function calculateLevelBonus() {
     return bonus;
 }
 
+// ========== LEVEL PROGRESSION (WITH DEBUG) ==========
 export async function nextLevel() {
     const nextLevelNumber = gameState.currentLevel + 1;
-    console.log(`➡️ Advancing to level ${nextLevelNumber}`);
+    console.log(`➡️ NEXTLEVEL: Advancing from ${gameState.currentLevel} to ${nextLevelNumber}`);
     
-    // Check if we have more levels (try up to level 20)
-    if (nextLevelNumber > 20) {
-        console.log('🎊 All levels completed!');
-        return false;
-    }
+    // IMPORTANT: Change state to prevent immediate re-completion
+    console.log(`🔄 NEXTLEVEL: Changing state from ${gameState.currentState} to loading`);
+    gameState.currentState = 'loading';
     
-    const success = await startLevel(nextLevelNumber);
-    
-    if (success) {
-        // Hide level complete message is now handled by UI controller
-        console.log(`✅ Advanced to level ${nextLevelNumber}`);
-        return true;
-    } else {
-        console.error(`❌ Failed to advance to level ${nextLevelNumber}`);
+    try {
+        console.log(`🎯 NEXTLEVEL: Calling startLevel(${nextLevelNumber})`);
+        const success = await startLevel(nextLevelNumber);
+        
+        if (success) {
+            // Set state to playing AFTER level is loaded
+            console.log(`✅ NEXTLEVEL: Level ${nextLevelNumber} loaded successfully, setting state to playing`);
+            gameState.currentState = 'playing';
+            console.log(`✅ Advanced to level ${nextLevelNumber}`);
+            return true;
+        } else {
+            throw new Error('startLevel returned false');
+        }
+    } catch (error) {
+        console.log(`❌ NEXTLEVEL: Error advancing to level ${nextLevelNumber}:`, error);
+        console.log(`🎊 No more levels! Game completed after level ${gameState.currentLevel}`);
+        // Trigger game completion
+        gameState.currentState = 'gameOver';
         return false;
     }
 }

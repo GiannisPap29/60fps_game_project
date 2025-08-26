@@ -1,7 +1,7 @@
 /**
- * RENDERING.JS - Optimized for Maximum FPS (UPDATED)
- * Now works with UIController for HUD updates
- * Removed duplicate UI update code - now handled by UIController
+ * RENDERING.JS - Optimized for Maximum FPS
+ * Works with UIController for HUD updates
+ * Only handles ball/paddle positioning and visual effects
  */
 
 import { gameState, elements, updateFPS } from './gameState.js';
@@ -33,12 +33,11 @@ export function render() {
         fpsUpdateTime = currentTime;
     }
     
-    // Core rendering - only what's needed for 60 FPS
+    // Core rendering - only ball and paddle positioning
     updateBallPosition();
     updatePaddlePosition();
     
-    // Note: HUD updates are now handled by UIController.updateLoop()
-    // This separation prevents duplicate updates and improves performance
+    // HUD updates are handled by UIController.updateHUD() in main game loop
     
     lastFrameTime = currentTime;
 }
@@ -73,7 +72,7 @@ function updatePaddlePosition() {
     }
 }
 
-// ========== VISUAL EFFECTS (UNCHANGED) ==========
+// ========== VISUAL EFFECTS ==========
 export function flashScreen(color = 'rgba(255, 255, 255, 0.3)', duration = 150) {
     if (!elements.gameContainer) return;
     
@@ -93,12 +92,10 @@ export function flashScreen(color = 'rgba(255, 255, 255, 0.3)', duration = 150) 
     
     elements.gameContainer.appendChild(flash);
     
-    // Use requestAnimationFrame for smooth animation
     requestAnimationFrame(() => {
         flash.style.opacity = '0';
     });
     
-    // Clean removal
     setTimeout(() => {
         if (flash.parentNode) {
             flash.parentNode.removeChild(flash);
@@ -178,10 +175,6 @@ export function showMessage(text, duration = 2000) {
     
     return message;
 }
-
-// ========== REMOVED: updateGameStateVisuals ==========
-// This function has been moved to UIController to prevent duplicate UI updates
-// and improve separation of concerns
 
 // ========== INITIALIZATION - CACHE DOM ELEMENTS ==========
 export function initRendering() {
