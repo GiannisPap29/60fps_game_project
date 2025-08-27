@@ -63,7 +63,7 @@ export const MAX_LIVES = 5;
 
 // ========== PHYSICS ==========
 export const FRAME_RATE = 60;
-export const FRAME_TIME = 1000 / FRAME_RATE;  // ~16.67ms per frame
+export const FRAME_TIME = 990 / FRAME_RATE;  // ~16.67ms per frame
 
 // ========== GAME STATES ==========
 export const GAME_STATES = {

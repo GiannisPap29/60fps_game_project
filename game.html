@@ -118,5 +118,29 @@
     <script type="module" src="js/physics.js"></script>
     <script type="module" src="js/rendering.js"></script>
     <script type="module" src="js/game.js"></script>
+    <script type="module">
+  import Stats from 'https://cdnjs.cloudflare.com/ajax/libs/stats.js/r17/Stats.min.js';
+
+  const stats = new Stats();
+  document.body.appendChild(stats.dom);
+  stats.dom.id = "fps-stats"; // optional for styling
+
+    // CSS
+    const style = document.createElement('style');
+    style.textContent = `
+    #fps-stats {
+        transform: scale(2);
+        transform-origin: top left;
+    }
+    `;
+    document.head.appendChild(style);
+  function animate() {
+    stats.begin();
+    requestAnimationFrame(animate);
+    stats.end();
+  }
+
+  requestAnimationFrame(animate);
+</script>
 </body>
 </html>
