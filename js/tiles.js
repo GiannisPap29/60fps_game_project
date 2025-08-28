@@ -1,6 +1,6 @@
 /**
- * TILES.JS - Simple Tile System
- * Handles 4 basic tile types: EMPTY, WEAK, NORMAL, STRONG
+ * TILES.JS - EMERGENCY FIX - Proper Spatial Grid Integration
+ * Ensures spatial grid is updated when tiles are created/destroyed
  */
 
 import { 
@@ -20,7 +20,7 @@ import { elements, gameState, addScore } from './gameState.js';
 // ========== TILE CREATION ==========
 export function createTile(type, gridX, gridY) {
     if (type === TILE_TYPES.EMPTY) {
-        return null; // No tile for empty spaces
+        return null;
     }
 
     const config = TILE_CONFIG[type];
@@ -29,11 +29,9 @@ export function createTile(type, gridX, gridY) {
         return null;
     }
 
-    // Calculate pixel position from grid position
     const x = BRICK_START_X + (gridX * BRICK_SPACING_X);
     const y = BRICK_START_Y + (gridY * BRICK_SPACING_Y);
 
-    // Create tile object
     const tile = {
         type: type,
         gridX: gridX,
@@ -50,7 +48,6 @@ export function createTile(type, gridX, gridY) {
         isDestroyed: false
     };
 
-    // Create DOM element
     tile.element = createTileElement(tile);
 
     return tile;
@@ -60,7 +57,6 @@ function createTileElement(tile) {
     const element = document.createElement('div');
     element.className = 'tile';
     
-    // Set basic styles
     element.style.position = 'absolute';
     element.style.left = tile.x + 'px';
     element.style.top = tile.y + 'px';
@@ -70,10 +66,8 @@ function createTileElement(tile) {
     element.style.border = '1px solid rgba(255, 255, 255, 0.2)';
     element.style.borderRadius = '3px';
     
-    // Add tile type class for CSS targeting
     element.classList.add(`tile-${getTileTypeName(tile.type)}`);
     
-    // Add damage state for multi-hit tiles
     if (tile.health !== tile.maxHealth) {
         element.classList.add(`tile-damaged-${tile.maxHealth - tile.health}`);
     }
@@ -90,7 +84,7 @@ function getTileTypeName(type) {
     }
 }
 
-// ========== TILE GRID MANAGEMENT ==========
+// ========== TILE GRID MANAGEMENT - FIXED ==========
 export function createTileGrid(levelData) {
     console.log('🧱 Creating tile grid...');
     
@@ -99,13 +93,10 @@ export function createTileGrid(levelData) {
         return [];
     }
 
-    // Clear existing tiles
     clearAllTiles();
-
     const tiles = [];
     let tileCount = 0;
 
-    // Create tiles from level data (2D array)
     for (let row = 0; row < levelData.length; row++) {
         for (let col = 0; col < levelData[row].length; col++) {
             const tileType = levelData[row][col];
@@ -122,13 +113,26 @@ export function createTileGrid(levelData) {
         }
     }
 
-    // Update game state
     gameState.bricks = tiles;
     gameState.totalBricks = tileCount;
     gameState.activeBricks = tileCount;
 
-    console.log(`✅ Created ${tileCount} tiles`);
+    // CRITICAL FIX: Update spatial grid after creating tiles
+    console.log(`✅ Created ${tileCount} tiles, updating spatial grid...`);
+    updateSpatialGrid();
+
     return tiles;
+}
+
+// CRITICAL FIX: Import and call updateSpatialGrid from physics
+async function updateSpatialGrid() {
+    try {
+        const { updateSpatialGrid } = await import('./physics.js');
+        updateSpatialGrid();
+        console.log('✅ Spatial grid updated with new tiles');
+    } catch (error) {
+        console.error('❌ Failed to update spatial grid:', error);
+    }
 }
 
 export function clearAllTiles() {
@@ -143,14 +147,13 @@ export function clearAllTiles() {
     console.log('🧹 All tiles cleared');
 }
 
-// ========== TILE HIT DETECTION ==========
+// ========== TILE HIT DETECTION - KEEP SIMPLE ==========
 export function checkBallTileCollisions(ballX, ballY, ballRadius) {
     const hitTiles = [];
     
     for (let tile of gameState.bricks) {
         if (tile.isDestroyed) continue;
         
-        // Simple AABB collision detection
         if (isBallHittingTile(ballX, ballY, ballRadius, tile)) {
             hitTiles.push(tile);
         }
@@ -160,16 +163,13 @@ export function checkBallTileCollisions(ballX, ballY, ballRadius) {
 }
 
 function isBallHittingTile(ballX, ballY, ballRadius, tile) {
-    // Get closest point on tile to ball center
     const closestX = Math.max(tile.x, Math.min(ballX, tile.x + tile.width));
     const closestY = Math.max(tile.y, Math.min(ballY, tile.y + tile.height));
     
-    // Calculate distance between ball center and closest point
     const distanceX = ballX - closestX;
     const distanceY = ballY - closestY;
     const distanceSquared = (distanceX * distanceX) + (distanceY * distanceY);
     
-    // Check if distance is less than ball radius
     return distanceSquared < (ballRadius * ballRadius);
 }
 
@@ -181,14 +181,11 @@ export function hitTile(tile) {
 
     console.log(`💥 Tile hit: ${getTileTypeName(tile.type)} at (${tile.gridX}, ${tile.gridY})`);
     
-    // Reduce health
     tile.health--;
     
-    // Check if tile is destroyed
     if (tile.health <= 0) {
         return destroyTile(tile);
     } else {
-        // Tile damaged but not destroyed - update appearance
         updateTileDamageState(tile);
         return { destroyed: false, points: 0 };
     }
@@ -200,16 +197,13 @@ function destroyTile(tile) {
     tile.isDestroyed = true;
     gameState.activeBricks--;
     
-    // Add score
     const points = tile.points;
     addScore(points);
     
-    // Start fade-out animation
     if (tile.element) {
         tile.element.style.opacity = '0';
         tile.element.style.transition = `opacity ${EFFECTS.BRICK_FADE_TIME}ms ease-out`;
         
-        // Remove element after fade completes
         setTimeout(() => {
             if (tile.element && tile.element.parentNode) {
                 tile.element.parentNode.removeChild(tile.element);
@@ -217,21 +211,23 @@ function destroyTile(tile) {
         }, EFFECTS.BRICK_FADE_TIME);
     }
     
+    // CRITICAL FIX: Update spatial grid after tile destruction
+    setTimeout(() => {
+        updateSpatialGrid();
+    }, 50);
+    
     return { destroyed: true, points: points };
 }
 
 function updateTileDamageState(tile) {
     if (!tile.element) return;
     
-    // Remove existing damage classes
     tile.element.classList.remove('tile-damaged-1', 'tile-damaged-2');
     
-    // Add new damage class
     const damageLevel = tile.maxHealth - tile.health;
     tile.element.classList.add(`tile-damaged-${damageLevel}`);
     
-    // Visual feedback - make tile slightly darker
-    const opacity = 0.7 + (tile.health / tile.maxHealth) * 0.3; // 0.7 to 1.0
+    const opacity = 0.7 + (tile.health / tile.maxHealth) * 0.3;
     tile.element.style.opacity = opacity;
     
     console.log(`🔧 Tile damaged: ${tile.health}/${tile.maxHealth} HP remaining`);

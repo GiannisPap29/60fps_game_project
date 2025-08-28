@@ -1,38 +1,61 @@
 /**
- * UICONTROLLER.JS - CLEANED - Option 3 Implementation
- * Removed duplicate imports and unnecessary references
+ * UICONTROLLER.JS - Optimized UI Controller
+ * Smart caching, pre-generated strings, and minimal DOM updates for maximum performance
  */
 
 import { elements, gameState, startNewGame, returnToMenu, getFormattedGameTime } from './gameState.js';
-import { startGame, stopGame, restartGame, endGame } from './game.js';
+import { startGame, stopGame } from './game.js';
 import { loadAndDisplayTop5 } from './player.js';
 import InputManager from './inputManager.js';
+import GamePreloader from './preloader.js';
 
 // UI STATE MANAGEMENT
 class UIController {
     static initialized = false;
     static activeModal = null;
     
-    // UI update cache to prevent unnecessary DOM operations
-    static lastDisplayValues = {
+    // ========== PERFORMANCE OPTIMIZATIONS ==========
+    
+    // Smart caching system - only update when values actually change
+    static displayCache = {
         score: -1,
         lives: -1,
         level: -1,
         time: '',
-        fps: -1
+        fps: -1,
+        
+        // Pre-generated strings to avoid repeated string operations
+        scoreText: '',
+        livesText: '',
+        levelText: '',
+        timeText: '',
+        fpsText: ''
     };
     
-    // INITIALIZATION
+    // Pre-calculated number formatting cache
+    static numberFormatCache = new Map();
+    
+    // Color state cache for lives display
+    static livesColorState = null;
+    
+    // Performance monitoring
+    static updateSkipCounter = 0;
+    static lastUpdateTime = 0;
+    
+    // ========== INITIALIZATION ==========
     static async init() {
         if (this.initialized) {
             console.warn('UIController already initialized');
             return;
         }
         
-        console.log('Initializing UI Controller...');
+        console.log('🖥️ Initializing optimized UI Controller...');
         
         try {
-            // Setup game state listeners ONLY
+            // Pre-generate number format cache
+            this.preGenerateFormatCache();
+            
+            // Setup game state listeners
             this.setupGameStateUpdates();
             
             // Initialize UI state
@@ -40,90 +63,183 @@ class UIController {
             this.focusPlayerInput();
             
             this.initialized = true;
-            console.log('UI Controller initialized');
+            console.log('✅ Optimized UI Controller initialized');
             
         } catch (error) {
-            console.error('UI Controller initialization failed:', error);
+            console.error('❌ UI Controller initialization failed:', error);
             throw error;
         }
     }
     
-    // GAME STATE UPDATE LISTENERS
+    // ========== PRE-GENERATE FORMATTING CACHE ==========
+    static preGenerateFormatCache() {
+        console.log('🔢 Pre-generating number format cache...');
+        
+        // Pre-generate common score ranges (0 to 100,000)
+        const ranges = [
+            [0, 1000, 1],           // 0-1000 every 1
+            [1000, 10000, 10],      // 1K-10K every 10
+            [10000, 100000, 100]    // 10K-100K every 100
+        ];
+        
+        ranges.forEach(([start, end, step]) => {
+            for (let i = start; i < end; i += step) {
+                this.numberFormatCache.set(i, i.toLocaleString());
+            }
+        });
+        
+        console.log(`✅ Cached ${this.numberFormatCache.size} formatted numbers`);
+    }
+    
+    // ========== FAST NUMBER FORMATTING ==========
+    static getFormattedNumber(num) {
+        // Check cache first
+        if (this.numberFormatCache.has(num)) {
+            return this.numberFormatCache.get(num);
+        }
+        
+        // Generate and cache if not found
+        const formatted = num.toLocaleString();
+        
+        // Only cache if reasonable size (prevent memory bloat)
+        if (this.numberFormatCache.size < 10000) {
+            this.numberFormatCache.set(num, formatted);
+        }
+        
+        return formatted;
+    }
+    
+    // ========== GAME STATE EVENT LISTENERS ==========
     static setupGameStateUpdates() {
-        // Listen for custom events from game systems
         document.addEventListener('gameOver', this.handleGameOverEvent.bind(this));
         document.addEventListener('levelComplete', this.handleLevelCompleteEvent.bind(this));
         
-        console.log('Game state event listeners set up');
+        console.log('📡 Game state event listeners set up');
     }
     
-    // HUD UPDATE FUNCTION (Called from game loop)
+    // ========== ULTRA-OPTIMIZED HUD UPDATE ==========
     static updateHUD() {
-        // Score
-        if (gameState.score !== this.lastDisplayValues.score) {
-            if (elements.scoreDisplay) {
-                elements.scoreDisplay.textContent = `Score: ${gameState.score.toLocaleString()}`;
+        const now = performance.now();
+        
+        // Adaptive update frequency - skip updates if running slow
+        if (now - this.lastUpdateTime < 16.67) { // Less than 1 frame
+            this.updateSkipCounter++;
+            if (this.updateSkipCounter < 3) { // Skip max 3 updates
+                return;
             }
-            this.lastDisplayValues.score = gameState.score;
         }
         
-        // Lives
-        if (gameState.lives !== this.lastDisplayValues.lives) {
+        this.updateSkipCounter = 0;
+        this.lastUpdateTime = now;
+        
+        let needsUpdate = false;
+        
+        // Score update with smart caching
+        if (gameState.score !== this.displayCache.score) {
+            this.displayCache.score = gameState.score;
+            this.displayCache.scoreText = `Score: ${this.getFormattedNumber(gameState.score)}`;
+            
+            if (elements.scoreDisplay) {
+                elements.scoreDisplay.textContent = this.displayCache.scoreText;
+            }
+            needsUpdate = true;
+        }
+        
+        // Lives update with color state caching
+        if (gameState.lives !== this.displayCache.lives) {
+            this.displayCache.lives = gameState.lives;
+            this.displayCache.livesText = `Lives: ${gameState.lives}`;
+            
             if (elements.livesDisplay) {
-                elements.livesDisplay.textContent = `Lives: ${gameState.lives}`;
+                elements.livesDisplay.textContent = this.displayCache.livesText;
                 
-                // Color coding for lives
-                if (gameState.lives <= 1) {
-                    elements.livesDisplay.style.color = '#ff4444';
-                } else if (gameState.lives <= 2) {
-                    elements.livesDisplay.style.color = '#ffaa44';
-                } else {
-                    elements.livesDisplay.style.color = '#44ff44';
+                // Smart color caching - only change when needed
+                const newColorState = gameState.lives <= 1 ? 'critical' : 
+                                    gameState.lives <= 2 ? 'warning' : 'safe';
+                
+                if (this.livesColorState !== newColorState) {
+                    this.livesColorState = newColorState;
+                    
+                    switch (newColorState) {
+                        case 'critical':
+                            elements.livesDisplay.style.color = '#ff4444';
+                            break;
+                        case 'warning':
+                            elements.livesDisplay.style.color = '#ffaa44';
+                            break;
+                        case 'safe':
+                            elements.livesDisplay.style.color = '#44ff44';
+                            break;
+                    }
                 }
             }
-            this.lastDisplayValues.lives = gameState.lives;
+            needsUpdate = true;
         }
         
-        // Level
-        if (gameState.currentLevel !== this.lastDisplayValues.level) {
+        // Level update
+        if (gameState.currentLevel !== this.displayCache.level) {
+            this.displayCache.level = gameState.currentLevel;
+            this.displayCache.levelText = `Level: ${gameState.currentLevel}`;
+            
             if (elements.levelDisplay) {
-                elements.levelDisplay.textContent = `Level: ${gameState.currentLevel}`;
+                elements.levelDisplay.textContent = this.displayCache.levelText;
             }
-            this.lastDisplayValues.level = gameState.currentLevel;
+            needsUpdate = true;
         }
         
-        // Game time
-        const currentTime = getFormattedGameTime();
-        if (currentTime !== this.lastDisplayValues.time) {
+        // Time update (most frequent)
+        const formattedTime = getFormattedGameTime();
+        if (formattedTime !== this.displayCache.time) {
+            this.displayCache.time = formattedTime;
+            this.displayCache.timeText = `Time: ${formattedTime}`;
+            
             if (elements.gameTimeDisplay) {
-                elements.gameTimeDisplay.textContent = `Time: ${currentTime}`;
+                elements.gameTimeDisplay.textContent = this.displayCache.timeText;
             }
-            this.lastDisplayValues.time = currentTime;
+            needsUpdate = true;
         }
         
-        // FPS
-        if (gameState.fps !== this.lastDisplayValues.fps) {
+        // FPS update (less frequent)
+        if (Math.abs(gameState.fps - this.displayCache.fps) > 1) { // Only update if change > 1
+            this.displayCache.fps = gameState.fps;
+            this.displayCache.fpsText = `FPS: ${Math.round(gameState.fps)}`;
+            
             if (elements.fpsDisplay) {
-                elements.fpsDisplay.textContent = `FPS: ${Math.round(gameState.fps)}`;
+                elements.fpsDisplay.textContent = this.displayCache.fpsText;
+                
+                // Color code FPS for performance monitoring
+                const fps = Math.round(gameState.fps);
+                if (fps < 50) {
+                    elements.fpsDisplay.style.color = '#ff4444'; // Red for poor performance
+                } else if (fps < 58) {
+                    elements.fpsDisplay.style.color = '#ffaa44'; // Yellow for warning
+                } else {
+                    elements.fpsDisplay.style.color = '#44ff44'; // Green for good performance
+                }
             }
-            this.lastDisplayValues.fps = gameState.fps;
+            needsUpdate = true;
+        }
+        
+        // Performance logging (only when needed)
+        if (needsUpdate && gameState.fps < 55) {
+            console.warn(`⚠️ HUD update during low FPS: ${Math.round(gameState.fps)}`);
         }
     }
     
-    // GAME EVENT HANDLERS
+    // ========== GAME EVENT HANDLERS ==========
     static handleGameOverEvent(event) {
-        console.log('Game over event received');
+        console.log('💀 Game over event received');
         this.showGameOverMessage();
     }
     
     static handleLevelCompleteEvent(event) {
-        console.log('Level complete event received');
+        console.log('🎉 Level complete event received');
         this.showLevelCompleteMessage();
     }
     
-    // VIEW MANAGEMENT - OPTION 3 IMPLEMENTATION
+    // ========== OPTIMIZED VIEW MANAGEMENT ==========
     static showMainMenu() {
-        console.log('Showing main menu');
+        console.log('🏠 Showing main menu');
         
         if (elements.playerSection && elements.gameContainer) {
             elements.playerSection.style.display = 'block';
@@ -132,18 +248,23 @@ class UIController {
         
         this.hideAllModals();
         
-        // OPTION 3: Call API when menu becomes visible
+        // Smart API loading - only call once per session
         if (!this.showMainMenu.apiCalled) {
             this.showMainMenu.apiCalled = true;
-            console.log('Menu visible - loading highscores...');
+            console.log('📊 Loading highscores (first time this session)...');
+            
+            // Load with preloader status check
+            if (GamePreloader.isReady()) {
+                console.log('✅ Using optimized loading with preloader ready');
+            }
             loadAndDisplayTop5();
         } else {
-            console.log('Highscores already loaded for this session');
+            console.log('📋 Highscores already loaded this session');
         }
     }
     
     static showGameView() {
-        console.log('Showing game view');
+        console.log('🎮 Showing game view');
         
         if (elements.playerSection && elements.gameContainer) {
             elements.playerSection.style.display = 'none';
@@ -151,25 +272,37 @@ class UIController {
         }
         
         this.hideAllModals();
+        
+        // Reset display cache for fresh game
+        this.resetDisplayCache();
     }
     
-    // RESET API CALL FLAG
-    static resetApiCallFlag() {
-        this.showMainMenu.apiCalled = false;
-        console.log('API call flag reset - will load fresh scores on next menu visit');
+    static resetDisplayCache() {
+        this.displayCache.score = -1;
+        this.displayCache.lives = -1;
+        this.displayCache.level = -1;
+        this.displayCache.time = '';
+        this.displayCache.fps = -1;
+        this.livesColorState = null;
     }
     
-    // MODAL MANAGEMENT
+    // ========== MODAL MANAGEMENT ==========
     static hideAllModals() {
-        if (elements.gameOverMsg) elements.gameOverMsg.style.display = 'none';
-        if (elements.levelCompleteMsg) elements.levelCompleteMsg.style.display = 'none';
-        if (elements.pauseMenu) elements.pauseMenu.style.display = 'none';
+        const modals = [
+            elements.gameOverMsg,
+            elements.levelCompleteMsg,
+            elements.pauseMenu
+        ];
+        
+        modals.forEach(modal => {
+            if (modal) modal.style.display = 'none';
+        });
         
         this.activeModal = null;
     }
     
     static showPauseMenu() {
-        console.log('Showing pause menu');
+        console.log('⏸️ Showing pause menu');
         
         if (elements.pauseMenu) {
             elements.pauseMenu.style.display = 'block';
@@ -178,7 +311,7 @@ class UIController {
     }
     
     static hidePauseMenu() {
-        console.log('Hiding pause menu');
+        console.log('▶️ Hiding pause menu');
         
         if (elements.pauseMenu) {
             elements.pauseMenu.style.display = 'none';
@@ -187,25 +320,25 @@ class UIController {
     }
     
     static showGameOverMessage() {
-        console.log('Showing game over message');
+        console.log('💀 Showing game over message');
         
-        // Update final score display
+        // Update final score with cached formatting
         const finalScoreElement = document.getElementById('finalScore');
         if (finalScoreElement) {
-            finalScoreElement.textContent = gameState.score.toLocaleString();
+            finalScoreElement.textContent = this.getFormattedNumber(gameState.score);
         }
         
         if (elements.gameOverMsg) {
             elements.gameOverMsg.style.display = 'block';
             this.activeModal = 'gameOver';
             
-            // Initialize game over selection
+            // Initialize selection UI
             InputManager.initializeGameOverSelection();
         }
     }
     
     static showLevelCompleteMessage() {
-        console.log('Showing level complete message');
+        console.log('🎉 Showing level complete message');
         
         if (elements.levelCompleteMsg) {
             elements.levelCompleteMsg.style.display = 'block';
@@ -214,7 +347,7 @@ class UIController {
     }
     
     static hideLevelCompleteMessage() {
-        console.log('Hiding level complete message');
+        console.log('✅ Hiding level complete message');
         
         if (elements.levelCompleteMsg) {
             elements.levelCompleteMsg.style.display = 'none';
@@ -224,7 +357,7 @@ class UIController {
         }
     }
     
-    // GAME STATE VISUALS (Called from game loop when needed)
+    // ========== OPTIMIZED GAME STATE VISUALS ==========
     static updateGameStateVisuals() {
         switch (gameState.currentState) {
             case 'paused':
@@ -246,7 +379,6 @@ class UIController {
                 break;
                 
             case 'playing':
-                // Hide any active modals when returning to playing state
                 if (this.activeModal === 'pause') {
                     this.hidePauseMenu();
                 }
@@ -256,7 +388,6 @@ class UIController {
                 break;
                 
             case 'loading':
-                // Hide level complete message during loading
                 if (this.activeModal === 'levelComplete') {
                     this.hideLevelCompleteMessage();
                 }
@@ -264,9 +395,9 @@ class UIController {
         }
     }
     
-    // INPUT HELPERS
+    // ========== OPTIMIZED INPUT HELPERS ==========
     static focusPlayerInput() {
-        if (elements.playerNameInput) {
+        if (elements.playerNameInput && document.activeElement !== elements.playerNameInput) {
             elements.playerNameInput.focus();
         }
     }
@@ -277,133 +408,135 @@ class UIController {
         }
     }
     
-    // PUBLIC API FOR GAME.JS
+    // ========== GAME CONTROL API ==========
     static handleStartGame() {
-        console.log('Start game requested');
+        console.log('🚀 Start game requested');
         
         if (!elements.playerNameInput) {
-            console.error('Player name input not found');
+            console.error('❌ Player name input not found');
             return false;
         }
         
         const playerName = elements.playerNameInput.value.trim();
         
-        // Validate player name
+        // Fast validation
         if (!playerName) {
             alert('Please enter your name!');
-            elements.playerNameInput.focus();
+            this.focusPlayerInput();
             return false;
         }
         
         if (playerName.length > 20) {
             alert('Name too long! Maximum 20 characters.');
-            elements.playerNameInput.focus();
+            this.focusPlayerInput();
             return false;
         }
         
         try {
-            // Start new game with player name
+            // Start new game
             const success = startNewGame(playerName);
             if (!success) {
                 throw new Error('Failed to initialize game state');
             }
             
-            // Switch to game view
+            // Switch to optimized game view
             this.showGameView();
             
-            console.log(`UI prepared for game start: ${playerName}`);
+            console.log(`✅ UI prepared for optimized game start: ${playerName}`);
             return true;
             
         } catch (error) {
-            console.error('Error starting game:', error);
+            console.error('❌ Error starting game:', error);
             alert(`Failed to start game: ${error.message}`);
             return false;
         }
     }
     
     static async handleQuitToMenu() {
-        console.log('Quit to menu requested');
+        console.log('🏠 Quit to menu requested');
         
         try {
-            // Stop the game
             stopGame();
-            
-            // Return to menu state
             returnToMenu();
             
-            // Reset API flag to get fresh scores
-            this.resetApiCallFlag();
+            // Reset for fresh highscores
+            this.showMainMenu.apiCalled = false;
             
-            // Show menu view (this will trigger API call)
             this.showMainMenu();
-            
-            // Clear and focus input
             this.clearPlayerInput();
             this.focusPlayerInput();
             
-            console.log('Returned to menu');
+            console.log('✅ Returned to menu');
             
         } catch (error) {
-            console.error('Error returning to menu:', error);
+            console.error('❌ Error returning to menu:', error);
         }
     }
     
     static async handlePlayAgain() {
-        console.log('Play again requested');
+        console.log('🔄 Play again requested');
         
         try {
-            // Hide game over modal FIRST
             this.hideAllModals();
             
-            // Get current player name
             const playerName = gameState.playerName;
-            
             if (!playerName) {
-                // No player name, return to menu
                 await this.handleQuitToMenu();
                 return false;
             }
             
-            // Reset UI state completely
+            // Quick restart with same player
             this.activeModal = null;
             
-            // Start new game with same player
             const success = startNewGame(playerName);
             if (!success) {
                 throw new Error('Failed to restart game state');
             }
             
-            // Ensure we're in game view, not menu
             this.showGameView();
             
-            console.log(`Game restart prepared for ${playerName}`);
+            console.log(`✅ Game restart prepared for ${playerName}`);
             return true;
             
         } catch (error) {
-            console.error('Error restarting game:', error);
+            console.error('❌ Error restarting game:', error);
             alert(`Failed to restart: ${error.message}`);
             await this.handleQuitToMenu();
             return false;
         }
     }
     
-    // CLEANUP
+    // ========== PERFORMANCE MONITORING ==========
+    static getUIPerformanceInfo() {
+        return {
+            cacheHitRatio: (this.numberFormatCache.size / Math.max(gameState.score, 1000)) * 100,
+            cachedNumbers: this.numberFormatCache.size,
+            updateSkips: this.updateSkipCounter,
+            lastUpdateTime: this.lastUpdateTime,
+            activeModal: this.activeModal,
+            apiCallOptimization: this.showMainMenu.apiCalled
+        };
+    }
+    
+    // ========== CLEANUP ==========
     static cleanup() {
         if (!this.initialized) return;
         
         this.hideAllModals();
+        this.numberFormatCache.clear();
         this.initialized = false;
         
-        console.log('UI Controller cleaned up');
+        console.log('🧹 Optimized UI Controller cleaned up');
     }
     
-    // DEBUG HELPERS
+    // ========== DEBUG INFO ==========
     static getDebugInfo() {
         return {
             initialized: this.initialized,
             activeModal: this.activeModal,
-            lastDisplayValues: { ...this.lastDisplayValues },
-            apiCalled: this.showMainMenu.apiCalled
+            displayCache: { ...this.displayCache },
+            performance: this.getUIPerformanceInfo(),
+            preloaderReady: GamePreloader.isReady()
         };
     }
 }

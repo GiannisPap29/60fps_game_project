@@ -1,6 +1,6 @@
 /**
- * PHYSICS.JS - FIXED - Stops Infinite Loop on Game Over
- * Properly handles game over state and stops physics updates
+ * PHYSICS.JS - EMERGENCY FIX - Collision Detection Working
+ * Fixed spatial grid integration and collision detection
  */
 
 import { 
@@ -13,15 +13,31 @@ import {
 
 import InputManager from './inputManager.js';
 import { gameState, elements, loseLife } from './gameState.js';
-import { checkBallTileCollisions, hitTile } from './tiles.js';
+
+// ========== SPATIAL GRID SYSTEM - FIXED ==========
+const GRID_SIZE = 80;
+const GRID_COLS = Math.ceil(GAME_WIDTH / GRID_SIZE);
+const GRID_ROWS = Math.ceil(GAME_HEIGHT / GRID_SIZE);
+
+// Pre-allocated spatial grid
+const spatialGrid = new Array(GRID_COLS * GRID_ROWS);
+for (let i = 0; i < spatialGrid.length; i++) {
+    spatialGrid[i] = [];
+}
+
+// Pre-allocated arrays for collision results
+const nearbyTiles = new Array(50); // Increased size for safety
+let nearbyCount = 0;
+
+// CRITICAL FIX: Track if spatial grid is initialized
+let spatialGridInitialized = false;
 
 // ========== PHYSICS VALIDATION ==========
 function validateDeltaTime(deltaTime) {
     if (!deltaTime || isNaN(deltaTime) || deltaTime <= 0) {
-        return 1/60; // Default to 60 FPS frame time
+        return 1/60;
     }
-    
-    return Math.min(deltaTime, 1/30); // Max 30 FPS (33ms)
+    return Math.min(deltaTime, 1/30);
 }
 
 function validateBallState(ball) {
@@ -40,9 +56,94 @@ function validateBallState(ball) {
     return true;
 }
 
+// ========== SPATIAL GRID MANAGEMENT - FIXED ==========
+export function updateSpatialGrid() {
+    console.log('🔄 Updating spatial grid...');
+    
+    // Clear all grid cells
+    for (let i = 0; i < spatialGrid.length; i++) {
+        spatialGrid[i].length = 0;
+    }
+    
+    // Add all active tiles to spatial grid
+    let tilesAdded = 0;
+    if (gameState.bricks && gameState.bricks.length > 0) {
+        for (let i = 0; i < gameState.bricks.length; i++) {
+            const tile = gameState.bricks[i];
+            if (tile && !tile.isDestroyed) {
+                addTileToGrid(tile);
+                tilesAdded++;
+            }
+        }
+    }
+    
+    spatialGridInitialized = true;
+    console.log(`✅ Spatial grid updated with ${tilesAdded} tiles`);
+}
+
+function addTileToGrid(tile) {
+    if (!tile || tile.isDestroyed) return;
+    
+    const startCol = Math.max(0, Math.floor(tile.x / GRID_SIZE));
+    const endCol = Math.min(GRID_COLS - 1, Math.floor((tile.x + tile.width) / GRID_SIZE));
+    const startRow = Math.max(0, Math.floor(tile.y / GRID_SIZE));
+    const endRow = Math.min(GRID_ROWS - 1, Math.floor((tile.y + tile.height) / GRID_SIZE));
+    
+    for (let col = startCol; col <= endCol; col++) {
+        for (let row = startRow; row <= endRow; row++) {
+            const gridIndex = row * GRID_COLS + col;
+            if (gridIndex >= 0 && gridIndex < spatialGrid.length) {
+                spatialGrid[gridIndex].push(tile);
+            }
+        }
+    }
+}
+
+function getNearbyTiles(x, y, radius) {
+    nearbyCount = 0;
+    
+    // FALLBACK: If spatial grid not ready, use all tiles
+    if (!spatialGridInitialized || !gameState.bricks) {
+        console.warn('⚠️ Using fallback collision detection');
+        for (let i = 0; i < gameState.bricks.length && nearbyCount < 49; i++) {
+            const tile = gameState.bricks[i];
+            if (tile && !tile.isDestroyed) {
+                nearbyTiles[nearbyCount++] = tile;
+            }
+        }
+        return nearbyCount;
+    }
+    
+    // Use spatial grid
+    const startCol = Math.max(0, Math.floor((x - radius) / GRID_SIZE));
+    const endCol = Math.min(GRID_COLS - 1, Math.floor((x + radius) / GRID_SIZE));
+    const startRow = Math.max(0, Math.floor((y - radius) / GRID_SIZE));
+    const endRow = Math.min(GRID_ROWS - 1, Math.floor((y + radius) / GRID_SIZE));
+    
+    const seenTiles = new Set(); // Prevent duplicates
+    
+    for (let col = startCol; col <= endCol; col++) {
+        for (let row = startRow; row <= endRow; row++) {
+            const gridIndex = row * GRID_COLS + col;
+            if (gridIndex >= 0 && gridIndex < spatialGrid.length) {
+                const cellTiles = spatialGrid[gridIndex];
+                
+                for (let i = 0; i < cellTiles.length && nearbyCount < 49; i++) {
+                    const tile = cellTiles[i];
+                    if (tile && !tile.isDestroyed && !seenTiles.has(tile)) {
+                        seenTiles.add(tile);
+                        nearbyTiles[nearbyCount++] = tile;
+                    }
+                }
+            }
+        }
+    }
+    
+    return nearbyCount;
+}
+
 // ========== BALL PHYSICS ==========
 export function updateBallPhysics(deltaTime) {
-    // CRITICAL FIX: Don't update physics if game is over
     if (gameState.currentState === 'gameOver') {
         return;
     }
@@ -54,18 +155,15 @@ export function updateBallPhysics(deltaTime) {
         return;
     }
     
-    // If ball is stuck to paddle, move with paddle
     if (ball.stuck) {
         ball.x = gameState.paddle.x + (gameState.paddle.width / 2);
         ball.y = gameState.paddle.y - ball.radius - 5;
         return;
     }
     
-    // Update ball position based on velocity
     ball.x += ball.vx * deltaTime;
     ball.y += ball.vy * deltaTime;
     
-    // Ensure ball speed stays within limits
     enforceSpeedLimits();
 }
 
@@ -77,36 +175,15 @@ function enforceSpeedLimits() {
         const speedMultiplier = BALL_MIN_SPEED / currentSpeed;
         ball.vx *= speedMultiplier;
         ball.vy *= speedMultiplier;
-        console.log(`⚡ Ball speed increased to minimum: ${BALL_MIN_SPEED}`);
     } else if (currentSpeed > BALL_MAX_SPEED) {
         const speedMultiplier = BALL_MAX_SPEED / currentSpeed;
         ball.vx *= speedMultiplier;
         ball.vy *= speedMultiplier;
-        console.log(`🛑 Ball speed capped at maximum: ${BALL_MAX_SPEED}`);
-    }
-}
-
-export function launchBall() {
-    const ball = gameState.ball;
-    
-    if (ball.stuck) {
-        // Launch ball at an angle with slight randomization
-        const baseAngle = -Math.PI / 2; // Straight up
-        const randomVariation = (Math.random() - 0.5) * 0.5; // ±14 degrees
-        const angle = baseAngle + randomVariation;
-        const speed = 400; // Initial launch speed
-        
-        ball.vx = Math.cos(angle) * speed;
-        ball.vy = Math.sin(angle) * speed;
-        ball.stuck = false;
-        
-        console.log(`🚀 Ball launched at angle ${(angle * 180 / Math.PI).toFixed(1)}°`);
     }
 }
 
 // ========== PADDLE PHYSICS ==========
 export function updatePaddlePhysics(deltaTime) {
-    // CRITICAL FIX: Don't update physics if game is over
     if (gameState.currentState === 'gameOver') {
         return;
     }
@@ -115,31 +192,26 @@ export function updatePaddlePhysics(deltaTime) {
     const paddle = gameState.paddle;
     let moved = false;
     
-    // Use simplified InputManager for horizontal input
     const horizontalInput = InputManager.getHorizontalInput();
     
     if (horizontalInput !== 0) {
-        // Move paddle based on input (-1 = left, 1 = right)
         paddle.x += horizontalInput * paddle.speed * deltaTime;
         moved = true;
     }
     
-    // Keep paddle within screen bounds
     if (paddle.x < 0) {
         paddle.x = 0;
     } else if (paddle.x > GAME_WIDTH - paddle.width) {
         paddle.x = GAME_WIDTH - paddle.width;
     }
     
-    // If ball is stuck to paddle and paddle moved, update ball position
     if (moved && gameState.ball.stuck) {
         gameState.ball.x = paddle.x + (paddle.width / 2);
     }
 }
 
-// ========== COLLISION DETECTION ==========
+// ========== COLLISION DETECTION - FIXED ==========
 export function checkAllCollisions() {
-    // CRITICAL FIX: Don't check collisions if game is over
     if (gameState.currentState === 'gameOver') {
         return false;
     }
@@ -147,11 +219,11 @@ export function checkAllCollisions() {
     if (gameState.ball.stuck) return false;
     
     const ball = gameState.ball;
-    let collisionOccurred = false;
-    
     if (!validateBallState(ball)) {
         return false;
     }
+    
+    let collisionOccurred = false;
     
     // Check wall collisions first
     if (checkWallCollisions()) {
@@ -163,7 +235,7 @@ export function checkAllCollisions() {
         collisionOccurred = true;
     }
     
-    // Check tile collisions
+    // Check tile collisions - FIXED
     if (checkTileCollisions()) {
         collisionOccurred = true;
     }
@@ -171,6 +243,130 @@ export function checkAllCollisions() {
     return collisionOccurred;
 }
 
+// ========== TILE COLLISION DETECTION - FIXED ==========
+function checkTileCollisions() {
+    const ball = gameState.ball;
+    
+    // Get nearby tiles using spatial grid OR fallback
+    const nearbyTileCount = getNearbyTiles(ball.x, ball.y, ball.radius + 10);
+    
+    if (nearbyTileCount === 0) {
+        // DEBUG: Log if no tiles found
+        if (gameState.activeBricks > 0) {
+            console.warn(`⚠️ No tiles found near ball at (${ball.x.toFixed(1)}, ${ball.y.toFixed(1)}) but ${gameState.activeBricks} active bricks exist`);
+        }
+        return false;
+    }
+    
+    // Check collision with nearby tiles
+    for (let i = 0; i < nearbyTileCount; i++) {
+        const tile = nearbyTiles[i];
+        
+        if (!tile || tile.isDestroyed) continue;
+        
+        // Use simple AABB collision detection
+        if (isBallHittingTile(ball, tile)) {
+            console.log(`💥 Collision detected with tile at (${tile.gridX}, ${tile.gridY})`);
+            
+            // Hit the tile
+            const hitResult = hitTile(tile);
+            
+            if (hitResult.destroyed) {
+                console.log(`🎯 Tile destroyed! +${hitResult.points} points`);
+            }
+            
+            // Reflect ball
+            reflectBallFromTile(ball, tile);
+            
+            // Update spatial grid after tile destruction
+            if (hitResult.destroyed) {
+                updateSpatialGrid();
+            }
+            
+            return true; // Only handle one collision per frame
+        }
+    }
+    
+    return false;
+}
+
+// ========== SIMPLE COLLISION DETECTION ==========
+function isBallHittingTile(ball, tile) {
+    // Simple AABB collision check
+    const ballLeft = ball.x - ball.radius;
+    const ballRight = ball.x + ball.radius;
+    const ballTop = ball.y - ball.radius;
+    const ballBottom = ball.y + ball.radius;
+    
+    const tileLeft = tile.x;
+    const tileRight = tile.x + tile.width;
+    const tileTop = tile.y;
+    const tileBottom = tile.y + tile.height;
+    
+    // Check if ball overlaps with tile
+    const collision = !(ballRight < tileLeft || 
+                       ballLeft > tileRight || 
+                       ballBottom < tileTop || 
+                       ballTop > tileBottom);
+    
+    return collision;
+}
+
+// ========== BALL REFLECTION ==========
+function reflectBallFromTile(ball, tile) {
+    // Calculate which side of the tile was hit
+    const ballCenterX = ball.x;
+    const ballCenterY = ball.y;
+    
+    const tileLeft = tile.x;
+    const tileRight = tile.x + tile.width;
+    const tileTop = tile.y;
+    const tileBottom = tile.y + tile.height;
+    
+    // Calculate overlap distances
+    const overlapLeft = (ball.x + ball.radius) - tileLeft;
+    const overlapRight = tileRight - (ball.x - ball.radius);
+    const overlapTop = (ball.y + ball.radius) - tileTop;
+    const overlapBottom = tileBottom - (ball.y - ball.radius);
+    
+    // Find minimum overlap to determine collision side
+    const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+    
+    // Reflect based on collision side
+    if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+        // Horizontal collision
+        ball.vx = -ball.vx;
+        
+        // Position ball outside tile
+        if (minOverlap === overlapLeft) {
+            ball.x = tileLeft - ball.radius - 1;
+        } else {
+            ball.x = tileRight + ball.radius + 1;
+        }
+        
+        console.log('⚡ Horizontal bounce');
+    } else {
+        // Vertical collision
+        ball.vy = -ball.vy;
+        
+        // Position ball outside tile
+        if (minOverlap === overlapTop) {
+            ball.y = tileTop - ball.radius - 1;
+        } else {
+            ball.y = tileBottom + ball.radius + 1;
+        }
+        
+        console.log('⚡ Vertical bounce');
+    }
+    
+    // Add slight randomization
+    ball.vx += (Math.random() - 0.5) * 20;
+    ball.vy += (Math.random() - 0.5) * 20;
+    
+    enforceSpeedLimits();
+}
+
+// ========== WALL COLLISIONS ==========
 function checkWallCollisions() {
     const ball = gameState.ball;
     let collision = false;
@@ -209,6 +405,7 @@ function checkWallCollisions() {
     return collision;
 }
 
+// ========== PADDLE COLLISION ==========
 function checkPaddleCollision() {
     const ball = gameState.ball;
     const paddle = gameState.paddle;
@@ -223,31 +420,25 @@ function checkPaddleCollision() {
     const paddleTop = paddle.y;
     const paddleBottom = paddle.y + paddle.height;
     
-    // Check if ball is colliding with paddle
     if (ballRight >= paddleLeft && 
         ballLeft <= paddleRight &&
         ballBottom >= paddleTop &&
         ballTop <= paddleBottom &&
         ball.vy > 0) {
         
-        // Position ball just above paddle
         ball.y = paddleTop - ball.radius;
         
-        // Calculate hit position on paddle (-1 to 1, where 0 is center)
         const paddleCenter = paddle.x + paddle.width / 2;
         const hitPos = (ball.x - paddleCenter) / (paddle.width / 2);
         
-        // Apply enhanced spin based on hit position and paddle movement
         const maxSpin = 300;
         const paddleInfluence = InputManager.getHorizontalInput() * 100;
         
         ball.vx = (hitPos * maxSpin) + (ball.vx * 0.3) + paddleInfluence;
         ball.vy = -Math.abs(ball.vy * 1.02);
         
-        // Add slight randomization
         ball.vx += (Math.random() - 0.5) * 50;
         
-        // Ensure minimum speed
         if (Math.abs(ball.vy) < 100) {
             ball.vy = ball.vy > 0 ? 100 : -100;
         }
@@ -259,101 +450,69 @@ function checkPaddleCollision() {
     return false;
 }
 
-function checkTileCollisions() {
-    const ball = gameState.ball;
-    const hitTiles = checkBallTileCollisions(ball.x, ball.y, ball.radius);
-    
-    if (hitTiles.length === 0) return false;
-    
-    const tile = hitTiles[0];
-    const hitResult = hitTile(tile);
-    
-    if (hitResult.destroyed) {
-        console.log(`💥 Tile destroyed! +${hitResult.points} points`);
+// ========== TILE HIT HANDLING ==========
+function hitTile(tile) {
+    if (!tile || tile.isDestroyed) {
+        return { destroyed: false, points: 0 };
     }
     
-    reflectBallFromTile(ball, tile);
+    console.log(`💥 Tile hit: type ${tile.type} at (${tile.gridX}, ${tile.gridY})`);
     
-    return true;
-}
-
-function reflectBallFromTile(ball, tile) {
-    const ballCenterX = ball.x;
-    const ballCenterY = ball.y;
-    
-    const tileLeft = tile.x;
-    const tileRight = tile.x + tile.width;
-    const tileTop = tile.y;
-    const tileBottom = tile.y + tile.height;
-    
-    // Calculate overlap distances
-    const overlapLeft = (ball.x + ball.radius) - tileLeft;
-    const overlapRight = tileRight - (ball.x - ball.radius);
-    const overlapTop = (ball.y + ball.radius) - tileTop;
-    const overlapBottom = tileBottom - (ball.y - ball.radius);
-    
-    // Find minimum overlap to determine collision side
-    const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
-    
-    // Reflect based on collision side
-    if (minOverlap === overlapLeft || minOverlap === overlapRight) {
-        ball.vx = -ball.vx;
+    // Import tile hit function from tiles.js
+    return import('./tiles.js').then(({ hitTile: tileHit }) => {
+        return tileHit(tile);
+    }).catch(() => {
+        // Fallback tile hit logic
+        tile.health = tile.health || 1;
+        tile.health--;
         
-        if (minOverlap === overlapLeft) {
-            ball.x = tileLeft - ball.radius - 1;
-        } else {
-            ball.x = tileRight + ball.radius + 1;
+        if (tile.health <= 0) {
+            tile.isDestroyed = true;
+            gameState.activeBricks--;
+            
+            const points = tile.points || 10;
+            import('./gameState.js').then(({ addScore }) => {
+                addScore(points);
+            });
+            
+            if (tile.element) {
+                tile.element.style.opacity = '0';
+                setTimeout(() => {
+                    if (tile.element && tile.element.parentNode) {
+                        tile.element.parentNode.removeChild(tile.element);
+                    }
+                }, 150);
+            }
+            
+            return { destroyed: true, points: points };
         }
         
-        console.log('🏀 Horizontal bounce');
-    } else {
-        ball.vy = -ball.vy;
-        
-        if (minOverlap === overlapTop) {
-            ball.y = tileTop - ball.radius - 1;
-        } else {
-            ball.y = tileBottom + ball.radius + 1;
-        }
-        
-        console.log('🏀 Vertical bounce');
-    }
-    
-    // Add slight randomization
-    ball.vx += (Math.random() - 0.5) * 20;
-    ball.vy += (Math.random() - 0.5) * 20;
-    
-    enforceSpeedLimits();
+        return { destroyed: false, points: 0 };
+    });
 }
 
-// ========== BALL MANAGEMENT - CRITICAL FIX ==========
+// ========== BALL MANAGEMENT ==========
 function handleBallLost() {
     console.log('💔 Ball lost!');
     
     const stillAlive = loseLife();
     
     if (stillAlive) {
-        // Player still has lives - reset ball
         resetBallToStart();
         console.log(`💔 Lives remaining: ${gameState.lives}`);
         
-        // Trigger ball lost event for visual effects
         import('./game.js').then(({ onBallLost }) => {
             if (onBallLost) onBallLost();
         });
         
     } else {
-        // CRITICAL FIX: No lives remaining - trigger game over!
         console.log('💀 Game Over - No lives remaining');
         
-        // Stop the ball immediately
         gameState.ball.vx = 0;
         gameState.ball.vy = 0;
         gameState.ball.stuck = true;
-        
-        // Change to game over state immediately to stop physics
         gameState.currentState = 'gameOver';
         
-        // Trigger game over through the game controller
         import('./game.js').then(({ endGame, onGameOver }) => {
             if (onGameOver) onGameOver();
             endGame();
@@ -375,6 +534,33 @@ export function resetBallToStart() {
     console.log('🔄 Ball reset to start position');
 }
 
+export function launchBall() {
+    const ball = gameState.ball;
+    
+    if (ball.stuck) {
+        const baseAngle = -Math.PI / 2;
+        const randomVariation = (Math.random() - 0.5) * 0.5;
+        const angle = baseAngle + randomVariation;
+        const speed = 400;
+        
+        ball.vx = Math.cos(angle) * speed;
+        ball.vy = Math.sin(angle) * speed;
+        ball.stuck = false;
+        
+        console.log(`🚀 Ball launched at angle ${(angle * 180 / Math.PI).toFixed(1)}°`);
+    }
+}
+
+// ========== INITIALIZATION ==========
+export function initPhysics() {
+    console.log('⚡ Initializing physics engine...');
+    
+    // Initialize spatial grid
+    spatialGridInitialized = false;
+    
+    console.log(`✅ Physics initialized: ${GRID_COLS}x${GRID_ROWS} spatial grid`);
+}
+
 // ========== UTILITIES ==========
 export function getBallSpeed() {
     const ball = gameState.ball;
@@ -389,7 +575,6 @@ export function setBallSpeed(newSpeed) {
         const speedRatio = newSpeed / currentSpeed;
         ball.vx *= speedRatio;
         ball.vy *= speedRatio;
-        console.log(`⚡ Ball speed set to ${newSpeed}`);
     }
 }
 
@@ -398,10 +583,11 @@ export function setPaddlePosition(x) {
     gameState.paddle.x = clampedX;
     
     if (gameState.ball.stuck) {
-        gameState.ball.x = gameState.paddle.x + (gameState.paddle.width / 2);
+        gameState.ball.x = clampedX + (gameState.paddle.width / 2);
     }
 }
 
+// ========== DEBUG FUNCTIONS ==========
 export function getPhysicsDebugInfo() {
     return {
         ballPosition: { x: gameState.ball.x, y: gameState.ball.y },
@@ -410,6 +596,11 @@ export function getPhysicsDebugInfo() {
         ballStuck: gameState.ball.stuck,
         paddlePosition: { x: gameState.paddle.x, y: gameState.paddle.y },
         gameState: gameState.currentState,
+        spatialGrid: {
+            initialized: spatialGridInitialized,
+            activeBricks: gameState.activeBricks,
+            nearbyTilesLastFrame: nearbyCount
+        },
         inputState: {
             horizontalInput: InputManager.getHorizontalInput(),
             pressedKeys: InputManager.getDebugInfo().pressedKeys

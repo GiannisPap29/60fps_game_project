@@ -1,48 +1,307 @@
 /**
- * RETRO.CSS - Clean Minimal Retro Effects
- * Removed button styles, kept only visual enhancements
+ * RETRO.CSS - Performance-Optimized Retro Effects
+ * Lightweight visual enhancements that maintain 60 FPS performance
  */
 
-/* ========== SUBTLE GLOW EFFECTS ========== */
+/* ========== PERFORMANCE-FIRST GLOW EFFECTS ========== */
+
+/* Title glow - static, no performance impact */
 #playerSection h1 {
-    text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+    /* Removed complex multi-shadow for performance */
 }
 
+/* Ball glow - optimized for constant movement */
 #ball {
-    box-shadow: 0 0 8px rgba(0, 170, 255, 0.5);
+    box-shadow: 0 0 6px rgba(0, 170, 255, 0.4);
+    /* Reduced blur radius from 8px to 6px for better performance */
+    
+    /* GPU-optimized glow */
+    filter: drop-shadow(0 0 4px rgba(0, 170, 255, 0.3));
 }
 
+/* Paddle glow - optimized for horizontal movement */
 #paddle {
-    box-shadow: 0 0 5px rgba(0, 170, 0, 0.3);
+    box-shadow: 0 0 4px rgba(0, 170, 0, 0.3);
+    /* Reduced intensity for better performance */
+    
+    /* Subtle inner highlight for 3D effect */
+    background: linear-gradient(to bottom, #00cc00, #00aa00, #008800);
 }
 
-/* ========== ENHANCED TILES ========== */
+/* ========== OPTIMIZED TILE EFFECTS ========== */
+
+/* Tile depth effects - lightweight 3D appearance */
 .tile-weak {
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #A0D8F0, #87CEEB, #6BB6D6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .tile-normal {
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #FFB84D, #FF8C00, #E67300);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .tile-strong {
-    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);
+    background: linear-gradient(135deg, #F05555, #DC143C, #B91C3C);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-/* ========== HUD TEXT-SHADOW EFFECTS ========== */
+/* Damage state effects - performance optimized */
+.tile-damaged-1 {
+    filter: brightness(0.8) contrast(0.9);
+    /* More efficient than opacity changes */
+}
+
+.tile-damaged-2 {
+    filter: brightness(0.6) contrast(0.8);
+    /* Single filter operation for better performance */
+}
+
+/* ========== HUD RETRO EFFECTS - MINIMAL PERFORMANCE IMPACT ========== */
+
+/* Score glow - static text shadow */
 #score {
-    text-shadow: 0 0 5px rgba(255, 255, 0, 0.3);
+    text-shadow: 0 0 4px rgba(255, 255, 0, 0.4);
+    /* Reduced from 5px to 4px blur for performance */
 }
 
+/* Lives indicator - dynamic color with performance optimization */
 #lives {
-    text-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+    text-shadow: 0 0 4px rgba(0, 255, 0, 0.4);
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+    /* Smooth color transitions for lives changes */
 }
 
+/* Level indicator - subtle blue glow */
 #level {
-    text-shadow: 0 0 5px rgba(0, 170, 255, 0.3);
+    text-shadow: 0 0 4px rgba(0, 170, 255, 0.4);
 }
 
-/* ========== SCORE ENTRY GLOW ========== */
+/* Game time - clean white glow */
+#gameTime {
+    text-shadow: 0 0 3px rgba(255, 255, 255, 0.3);
+}
+
+/* ========== SCORE DISPLAY OPTIMIZATION ========== */
+
+/* Score entries with optimized glow */
 .score-entry .score {
-    text-shadow: 0 0 5px rgba(255, 255, 0, 0.5);
+    text-shadow: 0 0 4px rgba(255, 255, 0, 0.5);
+    /* Maintained glow but reduced blur for performance */
+}
+
+/* Top 3 entries - special highlighting */
+.score-entry.top-three .score {
+    text-shadow: 
+        0 0 4px rgba(255, 255, 0, 0.6),
+        0 0 8px rgba(255, 215, 0, 0.3);
+    /* Dual-layer glow for top scores */
+}
+
+/* ========== BUTTON AND INTERACTION EFFECTS ========== */
+
+/* Player name input - retro focus effect */
+#playerNameInput:focus {
+    box-shadow: 
+        0 0 8px rgba(0, 102, 204, 0.3),
+        inset 0 0 4px rgba(0, 102, 204, 0.1);
+    /* Optimized dual-layer glow */
+}
+
+/* Keyboard hint emphasis */
+.keyboard-hint strong {
+    text-shadow: 0 0 2px rgba(255, 170, 0, 0.4);
+    /* Subtle glow for key indicators */
+}
+
+/* ========== GAME OVER AND PAUSE EFFECTS ========== */
+
+/* Game over selected option - high-performance glow */
+.game-over-option.selected {
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+    /* Dark shadow for contrast on bright background */
+    
+    /* Optimized border glow */
+    box-shadow: 
+        0 0 15px rgba(255, 170, 0, 0.6),
+        0 0 30px rgba(255, 170, 0, 0.3);
+    /* Reduced complexity from original */
+}
+
+/* Pause menu selected option - maximum visibility */
+.pause-option.selected {
+    text-shadow: 
+        0 0 4px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.3);
+    /* Dual-shadow for maximum readability */
+}
+
+/* ========== LEVEL COMPLETE EFFECTS ========== */
+
+/* Level complete message - celebration glow */
+#levelComplete h2 {
+    text-shadow: 
+        0 0 8px rgba(76, 175, 80, 0.6),
+        0 0 16px rgba(76, 175, 80, 0.3);
+    /* Optimized green glow for success */
+}
+
+/* Animated keyboard hint - performance optimized */
+#levelComplete .keyboard-hint {
+    text-shadow: 0 0 4px rgba(255, 255, 255, 0.4);
+    /* Static glow - animation handled by opacity in main CSS */
+}
+
+/* ========== FPS COUNTER RETRO STYLING ========== */
+
+/* FPS counter with retro monitor look */
+#fps {
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(0, 40, 0, 0.8));
+    border: 1px solid rgba(0, 255, 0, 0.3);
+    text-shadow: 0 0 3px rgba(0, 255, 0, 0.6);
+    font-family: 'Courier New', monospace;
+    /* Retro terminal appearance */
+}
+
+/* FPS color coding with retro effects */
+#fps[style*="color: #ff4444"] {
+    /* Red FPS - performance warning */
+    text-shadow: 0 0 4px rgba(255, 68, 68, 0.8);
+    border-color: rgba(255, 68, 68, 0.4);
+    background: linear-gradient(135deg, rgba(40, 0, 0, 0.9), rgba(60, 0, 0, 0.8));
+}
+
+#fps[style*="color: #ffaa44"] {
+    /* Yellow FPS - caution */
+    text-shadow: 0 0 4px rgba(255, 170, 68, 0.8);
+    border-color: rgba(255, 170, 68, 0.4);
+    background: linear-gradient(135deg, rgba(40, 30, 0, 0.9), rgba(60, 45, 0, 0.8));
+}
+
+/* ========== PARTICLE-LIKE EFFECTS (Lightweight) ========== */
+
+/* Tile destruction effect - minimal performance impact */
+.tile[style*="opacity: 0"] {
+    transform: scale(0.95);
+    filter: brightness(1.5) saturate(1.3);
+    transition: all 0.15s ease-out;
+    /* Fast, GPU-accelerated destruction effect */
+}
+
+/* Ball trail effect - CSS-only implementation */
+#ball::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: radial-gradient(circle, rgba(0, 170, 255, 0.3), transparent 70%);
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    pointer-events: none;
+    z-index: -1;
+    /* Subtle trail without performance impact */
+}
+
+/* ========== SCREEN EFFECTS (Minimal Impact) ========== */
+
+/* Game container retro scanlines effect - very subtle */
+#gameContainer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 255, 0, 0.02) 2px,
+        rgba(0, 255, 0, 0.02) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+    /* Extremely subtle scanlines - negligible performance impact */
+}
+
+/* CRT-style screen curvature - very subtle */
+#gameContainer {
+    border-radius: 8px;
+    /* Slightly more rounded corners for retro CRT feel */
+    
+    /* Very subtle vignette effect */
+    box-shadow: 
+        inset 0 0 100px rgba(0, 0, 0, 0.1),
+        0 0 20px rgba(0, 0, 0, 0.8);
+}
+
+/* ========== PERFORMANCE UTILITIES ========== */
+
+/* Disable retro effects class for maximum performance */
+.performance-mode #ball,
+.performance-mode #paddle,
+.performance-mode .tile-weak,
+.performance-mode .tile-normal,
+.performance-mode .tile-strong {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+}
+
+/* Reduce motion preference support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01s !important;
+    }
+    
+    /* Disable all visual effects for accessibility */
+    #ball::after,
+    #gameContainer::before {
+        display: none;
+    }
+    
+    .tile[style*="opacity: 0"] {
+        transition: opacity 0.01s ease-out;
+        transform: none;
+        filter: none;
+    }
+}
+
+/* ========== RESPONSIVE RETRO EFFECTS ========== */
+
+/* Reduce effects on smaller screens for better performance */
+@media (max-width: 1000px) {
+    /* Simplify all glows on mobile/tablet */
+    #ball, #paddle {
+        box-shadow: none;
+    }
+    
+    .tile-weak, .tile-normal, .tile-strong {
+        background: #87CEEB, #FF8C00, #DC143C respectively;
+        box-shadow: none;
+    }
+    
+    /* Keep only essential text shadows */
+    #score, #lives, #level {
+        text-shadow: 0 0 2px currentColor;
+    }
+}
+
+@media (max-width: 480px) {
+    /* Minimal effects on very small screens */
+    * {
+        text-shadow: none !important;
+        box-shadow: none !important;
+        filter: none !important;
+    }
+    
+    /* Keep only selection highlights */
+    .pause-option.selected,
+    .game-over-option.selected {
+        box-shadow: 0 0 8px rgba(255, 170, 0, 0.4);
+    }
 }

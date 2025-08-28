@@ -1,6 +1,6 @@
 /**
- * GAMESTATE.JS - Pure Game State Management (FIXED)
- * Removed button element references that no longer exist
+ * GAMESTATE.JS - Optimized Game State Management
+ * Integrated with preloader for instant DOM access and better performance
  */
 
 import { 
@@ -14,6 +14,8 @@ import {
     GAME_STATES,
     LEVEL_MESSAGES,
 } from './constants.js';
+
+import GamePreloader from './preloader.js';
 
 // ========== MAIN GAME STATE ==========
 export const gameState = {
@@ -74,13 +76,13 @@ export const gameState = {
     }
 };
 
-// ========== DOM ELEMENTS (UPDATED - NO BUTTONS) ==========
+// ========== OPTIMIZED DOM ELEMENTS - Use Preloader Cache ==========
 export const elements = {
     // Sections
     playerSection: null,
     gameContainer: null,
     
-    // Main menu (NO BUTTONS)
+    // Main menu
     playerNameInput: null,
     highscoresSection: null,
     highscoresList: null,
@@ -98,45 +100,48 @@ export const elements = {
     paddle: null,
     bricksContainer: null,
     
-    // Game messages (NO BUTTONS)
+    // Game messages
     levelCompleteMsg: null,
     gameOverMsg: null,
     pauseMenu: null
 };
 
-// ========== DOM ELEMENTS INITIALIZATION (UPDATED) ==========
+// ========== OPTIMIZED DOM INITIALIZATION ==========
 export function initElements() {
-    console.log('🎮 Initializing DOM elements...');
+    console.log('🎮 Initializing DOM elements with preloader cache...');
     
     try {
+        // Use preloader cache first, fallback to getElementById
+        const getElement = (id) => GamePreloader.getElement(id) || document.getElementById(id);
+        
         // Sections
-        elements.playerSection = document.getElementById('playerSection');
-        elements.gameContainer = document.getElementById('gameContainer');
+        elements.playerSection = getElement('playerSection');
+        elements.gameContainer = getElement('gameContainer');
         
-        // Main menu (NO BUTTONS)
-        elements.playerNameInput = document.getElementById('playerNameInput');
-        elements.highscoresSection = document.getElementById('highscoresSection');
-        elements.highscoresList = document.getElementById('highscoresList');
+        // Main menu
+        elements.playerNameInput = getElement('playerNameInput');
+        elements.highscoresSection = getElement('highscoresSection');
+        elements.highscoresList = getElement('highscoresList');
         
-        // HUD
-        elements.scoreDisplay = document.getElementById('score');
-        elements.livesDisplay = document.getElementById('lives');
-        elements.levelDisplay = document.getElementById('level');
-        elements.gameTimeDisplay = document.getElementById('gameTime');
-        elements.fpsDisplay = document.getElementById('fps');
+        // HUD - Critical performance elements
+        elements.scoreDisplay = getElement('score');
+        elements.livesDisplay = getElement('lives');
+        elements.levelDisplay = getElement('level');
+        elements.gameTimeDisplay = getElement('gameTime');
+        elements.fpsDisplay = getElement('fps');
         
-        // Game area
-        elements.gameArea = document.getElementById('gameArea');
-        elements.ball = document.getElementById('ball');
-        elements.paddle = document.getElementById('paddle');
-        elements.bricksContainer = document.getElementById('bricksContainer');
+        // Game area - Most frequently accessed elements
+        elements.gameArea = getElement('gameArea');
+        elements.ball = getElement('ball');
+        elements.paddle = getElement('paddle');
+        elements.bricksContainer = getElement('bricksContainer');
         
-        // Game messages (NO BUTTONS)
-        elements.levelCompleteMsg = document.getElementById('levelComplete');
-        elements.gameOverMsg = document.getElementById('gameOver');
-        elements.pauseMenu = document.getElementById('pauseMenu');
+        // Game messages
+        elements.levelCompleteMsg = getElement('levelComplete');
+        elements.gameOverMsg = getElement('gameOver');
+        elements.pauseMenu = getElement('pauseMenu');
         
-        // Verify critical elements exist (UPDATED LIST)
+        // Verify critical elements exist
         const criticalElements = [
             'playerSection', 'gameContainer', 'playerNameInput',
             'ball', 'paddle', 'bricksContainer', 'highscoresList'
@@ -154,7 +159,8 @@ export function initElements() {
             throw new Error(`Critical elements missing: ${missingElements.join(', ')}`);
         }
         
-        console.log('✅ All DOM elements initialized successfully');
+        console.log('✅ DOM elements initialized successfully');
+        console.log('📊 Preloader status:', GamePreloader.getStatus());
         return true;
         
     } catch (error) {
@@ -163,7 +169,7 @@ export function initElements() {
     }
 }
 
-// ========== GAME TIMING FUNCTIONS ==========
+// ========== GAME TIMING FUNCTIONS (Unchanged) ==========
 export function startGameTimer() {
     gameState.gameStartTime = Date.now();
     gameState.gameDuration = 0;
@@ -191,11 +197,12 @@ export function getFormattedGameTime() {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-// ========== PURE STATE MANAGEMENT FUNCTIONS ==========
+// ========== OPTIMIZED STATE MANAGEMENT ==========
 
 export function resetGameState() {
     console.log('🔄 Resetting game state...');
     
+    // Reset core state
     gameState.score = 0;
     gameState.lives = INITIAL_LIVES;
     gameState.currentLevel = 1;
@@ -236,7 +243,7 @@ export function resetGameState() {
 }
 
 export function startNewGame(playerName) {
-    console.log('Starting new game...');
+    console.log('🎮 Starting new game...');
     
     // Validate player name
     if (!playerName || playerName.trim().length === 0) {
@@ -250,7 +257,7 @@ export function startNewGame(playerName) {
     // Complete state reset first
     resetGameState();
     
-    // CRITICAL FIX: Reset score submission guard for new game
+    // Reset score submission guard for new game
     import('./player.js').then(({ resetScoreSubmission }) => {
         if (resetScoreSubmission) {
             resetScoreSubmission();
@@ -267,12 +274,11 @@ export function startNewGame(playerName) {
     startGameTimer();
     gameState.levelStats.startTime = Date.now();
     
-    console.log(`New game started for player: ${gameState.playerName}`);
-    console.log(`Game state: ${gameState.currentState}`);
+    console.log(`✅ New game started for player: ${gameState.playerName}`);
     return true;
 }
 
-// ========== STATE TRANSITION FUNCTIONS ==========
+// ========== STATE TRANSITION FUNCTIONS (Unchanged) ==========
 export function pauseGame() {
     if (gameState.currentState === GAME_STATES.PLAYING) {
         gameState.currentState = GAME_STATES.PAUSED;
@@ -313,9 +319,8 @@ export function levelComplete() {
 }
 
 export function gameOver() {
-    console.log('Game Over triggered');
+    console.log('💀 Game Over triggered');
     
-    // CRITICAL FIX: Set state immediately to prevent loops
     gameState.currentState = GAME_STATES.GAME_OVER;
     gameState.isPlaying = false;
     gameState.isPaused = false;
@@ -325,7 +330,6 @@ export function gameOver() {
     
     console.log(`Final Score: ${gameState.score} points`);
     console.log(`Game Duration: ${getFormattedGameTime()}`);
-    console.log(`Game state set to: ${gameState.currentState}`);
     
     return {
         finalScore: gameState.score,
@@ -352,12 +356,11 @@ export function nextLevel() {
 
 export function returnToMenu() {
     console.log('🏠 Returning to menu');
-    
     resetGameState();
     return true;
 }
 
-// ========== SCORE AND LIVES MANAGEMENT ==========
+// ========== SCORE AND LIVES MANAGEMENT (Unchanged) ==========
 export function addScore(points) {
     if (points > 0) {
         gameState.score += points;
@@ -378,9 +381,7 @@ export function loseLife() {
     return true; // Still alive
 }
 
-
-
-// ========== LEVEL MESSAGE HELPERS ==========
+// ========== UTILITIES AND DEBUG FUNCTIONS (Unchanged) ==========
 export function getLevelCompleteMessage(levelNumber) {
     const levelMessage = LEVEL_MESSAGES[levelNumber] || LEVEL_MESSAGES.default;
     
@@ -395,7 +396,6 @@ export function getLevelCompleteMessage(levelNumber) {
     };
 }
 
-// ========== GAME STATISTICS ==========
 export function getGameStats() {
     return {
         currentLevel: gameState.currentLevel,
@@ -431,7 +431,6 @@ export function getLevelStats() {
     };
 }
 
-// ========== PERFORMANCE TRACKING ==========
 export function updateFPS(fps) {
     gameState.fps = fps;
 }
@@ -441,7 +440,6 @@ export function updateFrameStats(frameTime) {
     gameState.frameCount++;
 }
 
-// ========== STATE VALIDATION ==========
 export function validateGameState() {
     const issues = [];
     
@@ -477,7 +475,6 @@ export function validateGameState() {
     return issues;
 }
 
-// ========== STATE QUERIES ==========
 export function isGameActive() {
     return gameState.isPlaying && !gameState.isPaused;
 }
@@ -502,7 +499,6 @@ export function isLevelComplete() {
     return gameState.currentState === GAME_STATES.LEVEL_COMPLETE;
 }
 
-// ========== SAFE STATE SETTERS ==========
 export function setPlayerName(name) {
     if (name && name.trim().length > 0 && name.length <= 20) {
         gameState.playerName = name.trim();
@@ -522,7 +518,6 @@ export function setBricksCount(total, active) {
     };
 }
 
-// ========== DEBUG HELPERS ==========
 export function getStateDebugInfo() {
     const validation = validateGameState();
     
@@ -541,9 +536,9 @@ export function getStateDebugInfo() {
             fps: gameState.fps,
             frameCount: gameState.frameCount,
             lastFrameTime: gameState.lastFrameTime
-        }
+        },
+        preloader: GamePreloader.getStatus()
     };
 }
 
-// Export for external access
 export { gameState as default };
