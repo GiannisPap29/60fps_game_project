@@ -121,7 +121,6 @@ body {
     transform: translate3d(0, 0, 0);
 }
 
-/* BRICKS CONTAINER */
 #bricksContainer {
     position: absolute;
     top: 0;
@@ -131,11 +130,22 @@ body {
     z-index: 15;
 }
 
-/* INDIVIDUAL BRICKS */
+.brick.destroying {
+    opacity: 0;
+    transition: opacity 100ms ease-out;
+    pointer-events: none; /* Prevent any interaction during destruction */
+}
+
+.brick.destroyed {
+    opacity: 0;
+    display: none; /* Immediately hide instead of gradual fade */
+}
+
 .brick {
     position: absolute;
     will-change: opacity;
-    transition: opacity 150ms ease-out;
+    opacity: 1;
+    transition: none; /* Remove transition during gameplay */
 }
 
 /* GAME MESSAGES - OVERLAY */

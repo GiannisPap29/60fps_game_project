@@ -48,6 +48,72 @@ const game = {
     activeBricks: 0
     
 };
+// hud cache 
+const hudCache = {
+    score: -1,
+    lives: -1,
+    level: -1,
+    gameTime: -1,
+    ballTransform: '',
+    paddleTransform: ''
+};
+
+// Add this after hudCache object
+const domUpdater = {
+    // Pre-validated element references for hot path
+    score: null,
+    lives: null,
+    level: null,
+    gameTime: null,
+    ball: null,
+    paddle: null,
+    
+    // Initialize safe references
+    init() {
+        this.score = elements.score;
+        this.lives = elements.lives;
+        this.level = elements.level;
+        this.gameTime = elements.gameTime;
+        this.ball = elements.ball;
+        this.paddle = elements.paddle;
+        
+        // Validate all critical elements exist
+        if (!this.ball || !this.paddle) {
+            throw new Error('Critical game elements missing for DOM updater');
+        }
+    },
+    
+    // Safe update methods (no null checks needed)
+    updateScore(score) {
+        this.score.textContent = `Score: ${score}`;
+    },
+    
+    updateLives(lives) {
+        this.lives.textContent = `Lives: ${lives}`;
+    },
+    
+    updateLevel(level) {
+        this.level.textContent = `Level: ${level}`;
+    },
+    
+    updateTime(timeStr) {
+        this.gameTime.textContent = `Time: ${timeStr}`;
+    },
+    
+    updateBall(transform) {
+        this.ball.style.transform = transform;
+    },
+    
+    updatePaddle(transform) {
+        this.paddle.style.transform = transform;
+    }
+};
+
+// Brick pool for managing inactive bricks
+const brickPool = {
+    destroyed: [],  // Indices of destroyed bricks for quick removal
+    needsCleanup: false
+};
 
 // DOM elements
 const elements = {};
@@ -64,54 +130,39 @@ let lastTime = 0;
 function init() {
     console.log('Initializing Arkanoid...');
     
-    // Get DOM elements with debug logging
-    elements.playerSection = document.getElementById('playerSection');
-    console.log('playerSection:', elements.playerSection);
+    // Cache all DOM elements with error checking
+    const elementIds = [
+        'playerSection', 'gameContainer', 'playerNameInput', 'highscoresList',
+        'playername', 'ball', 'paddle', 'bricksContainer', 'score', 'lives',
+        'level', 'gameTime', 'gameMessages', 'levelComplete', 'gameOver', 'pauseMenu'
+    ];
     
-    elements.gameContainer = document.getElementById('gameContainer');
-    console.log('gameContainer:', elements.gameContainer);
+    // Pre-cache all elements and validate they exist
+    let missingElements = [];
     
-    elements.playerNameInput = document.getElementById('playerNameInput');
-    console.log('playerNameInput:', elements.playerNameInput);
+    for (const id of elementIds) {
+        const element = document.getElementById(id);
+        if (!element) {
+            missingElements.push(id);
+            console.error(`Missing element: ${id}`);
+        } else {
+            elements[id] = element;
+        }
+    }
     
-    elements.highscoresList = document.getElementById('highscoresList');
-    console.log('highscoresList:', elements.highscoresList);
+    // Fail fast if critical elements are missing
+    if (missingElements.length > 0) {
+        alert(`Game cannot start. Missing elements: ${missingElements.join(', ')}`);
+        return false;
+    }
     
-    elements.playername = document.getElementById('playername');
-    console.log('playername:', elements.playername);
+    // Pre-validate critical game elements
+    if (!elements.ball || !elements.paddle || !elements.bricksContainer) {
+        alert('Critical game elements missing!');
+        return false;
+    }
     
-    elements.ball = document.getElementById('ball');
-    console.log('ball:', elements.ball);
-    
-    elements.paddle = document.getElementById('paddle');
-    console.log('paddle:', elements.paddle);
-    
-    elements.bricksContainer = document.getElementById('bricksContainer');
-    console.log('bricksContainer:', elements.bricksContainer);
-    
-    elements.score = document.getElementById('score');
-    console.log('score:', elements.score);
-    
-    elements.lives = document.getElementById('lives');
-    console.log('lives:', elements.lives);
-    
-    elements.level = document.getElementById('level');
-    console.log('level:', elements.level);
-    
-    elements.gameTime = document.getElementById('gameTime');
-    console.log('gameTime:', elements.gameTime);
-    
-    elements.gameMessages = document.getElementById('gameMessages');
-    console.log('gameMessages:', elements.gameMessages);
-    
-    elements.levelComplete = document.getElementById('levelComplete');
-    console.log('levelComplete:', elements.levelComplete);
-    
-    elements.gameOver = document.getElementById('gameOver');
-    console.log('gameOver:', elements.gameOver);
-    
-    elements.pauseMenu = document.getElementById('pauseMenu');
-    console.log('pauseMenu:', elements.pauseMenu);
+    console.log('All DOM elements cached successfully');
     
     // Setup input listeners
     setupInput();
@@ -120,6 +171,7 @@ function init() {
     showMainMenu();
     
     console.log('Game initialized');
+    return true;
 }
 
 // Input handling
@@ -235,6 +287,9 @@ function update(deltaTime) {
     // Check collisions
     checkCollisions();
     
+    // Clean up destroyed bricks (add this line)
+    cleanupDestroyedBricks();
+    
     // Check level complete
     if (game.activeBricks === 0) {
         levelComplete();
@@ -329,9 +384,12 @@ function checkCollisions() {
         game.ball.vy = -Math.abs(Math.cos(angle) * game.ball.speed);
     }
     
-    // Optimized - only check active bricks (reverse loop for safe removal)
+    // Optimized collision detection with CSS class destruction
     for (let i = game.activeBricksList.length - 1; i >= 0; i--) {
         const brick = game.activeBricksList[i];
+        
+        // Skip already destroyed bricks
+        if (brick.destroyed) continue;
         
         if (game.ball.x + game.ball.radius >= brick.x &&
             game.ball.x - game.ball.radius <= brick.x + brick.width &&
@@ -341,17 +399,21 @@ function checkCollisions() {
             // Simple bounce - reverse Y velocity
             game.ball.vy = -game.ball.vy;
             
-            // Remove from active list immediately
-            game.activeBricksList.splice(i, 1);
-            
-            // Destroy brick
+            // Mark brick as destroyed
             brick.destroyed = true;
-            brick.element.style.opacity = '0';
-            setTimeout(() => {
-                if (brick.element.parentNode) {
-                    brick.element.parentNode.removeChild(brick.element);
-                }
-            }, 150);
+            
+            // Use CSS class for visual feedback instead of direct style manipulation
+            brick.element.classList.add('destroying');
+            
+            // Fast removal: swap with last element and pop
+            if (i < game.activeBricksList.length - 1) {
+                game.activeBricksList[i] = game.activeBricksList[game.activeBricksList.length - 1];
+            }
+            game.activeBricksList.pop();
+            
+            // Queue DOM removal for next frame
+            brickPool.destroyed.push(brick);
+            brickPool.needsCleanup = true;
             
             // Add score
             game.score += brick.points;
@@ -362,21 +424,71 @@ function checkCollisions() {
     }
 }
 
+// Clean up destroyed bricks (call once per frame, not during collision)
+function cleanupDestroyedBricks() {
+    if (!brickPool.needsCleanup || brickPool.destroyed.length === 0) return;
+    
+    // Remove DOM elements in batch
+    for (let i = 0; i < brickPool.destroyed.length; i++) {
+        const brick = brickPool.destroyed[i];
+        if (brick.element && brick.element.parentNode) {
+            // Add final destroyed class before removal
+            brick.element.classList.add('destroyed');
+            // Immediate removal - no setTimeout
+            brick.element.parentNode.removeChild(brick.element);
+        }
+    }
+    
+    // Clear the pool
+    brickPool.destroyed.length = 0;
+    brickPool.needsCleanup = false;
+}
+
 // Render game
 function render() {
-    // Update HUD - no console calls, simple null checks
-    elements.score && (elements.score.textContent = `Score: ${game.score}`);
-    elements.lives && (elements.lives.textContent = `Lives: ${game.lives}`);
-    elements.level && (elements.level.textContent = `Level: ${game.level}`);
-
-    if (elements.gameTime) {
+    // Only update HUD when values actually change - NO NULL CHECKS!
+    if (game.score !== hudCache.score) {
+        hudCache.score = game.score;
+        domUpdater.updateScore(game.score);
+    }
+    
+    if (game.lives !== hudCache.lives) {
+        hudCache.lives = game.lives;
+        domUpdater.updateLives(game.lives);
+    }
+    
+    if (game.level !== hudCache.level) {
+        hudCache.level = game.level;
+        domUpdater.updateLevel(game.level);
+    }
+    
+    // Only update time display once per second
+    if (game.gameTime !== hudCache.gameTime) {
+        hudCache.gameTime = game.gameTime;
         const minutes = Math.floor(game.gameTime / 60);
         const seconds = game.gameTime % 60;
-        elements.gameTime.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        const timeStr = minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+        domUpdater.updateTime(timeStr);
     }
-    // GPU accelerated with translate3d
-    elements.ball && (elements.ball.style.transform = `translate3d(${game.ball.x - game.ball.radius}px, ${game.ball.y - game.ball.radius}px, 0)`);
-    elements.paddle && (elements.paddle.style.transform = `translate3d(${game.paddle.x}px, ${game.paddle.y}px, 0)`);
+    
+    // Pre-calculate transforms - NO NULL CHECKS!
+    const ballX = Math.round(game.ball.x - game.ball.radius);
+    const ballY = Math.round(game.ball.y - game.ball.radius);
+    const ballTransform = `translate3d(${ballX}px, ${ballY}px, 0)`;
+    
+    if (ballTransform !== hudCache.ballTransform) {
+        hudCache.ballTransform = ballTransform;
+        domUpdater.updateBall(ballTransform);
+    }
+    
+    const paddleX = Math.round(game.paddle.x);
+    const paddleY = Math.round(game.paddle.y);
+    const paddleTransform = `translate3d(${paddleX}px, ${paddleY}px, 0)`;
+    
+    if (paddleTransform !== hudCache.paddleTransform) {
+        hudCache.paddleTransform = paddleTransform;
+        domUpdater.updatePaddle(paddleTransform);
+    }
 }
 
 // Game state functions
@@ -384,6 +496,15 @@ function startGame() {
     const playerName = elements.playerNameInput.value.trim();
     if (!playerName) {
         alert('Please enter your name!');
+        return;
+    }
+    
+    // Initialize DOM updater for safe access
+    try {
+        domUpdater.init();
+    } catch (error) {
+        console.error('Failed to initialize DOM updater:', error);
+        alert('Game initialization failed!');
         return;
     }
     
@@ -401,6 +522,11 @@ function startGame() {
     
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
+    
+    // Reset brick pool
+    brickPool.destroyed.length = 0;
+    brickPool.needsCleanup = false;
+    game.activeBricksList = [];  // Reset active bricks list
     
     // Load level with proper brick assignment
     const levelResult = loadLevel(1);
@@ -562,4 +688,9 @@ async function submitScore() {
 }
 
 // Initialize when DOM is ready
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+    if (!init()) {
+        console.error('Game initialization failed');
+        document.body.innerHTML = '<div style="color: red; text-align: center; padding: 50px;">Game failed to load. Please refresh the page.</div>';
+    }
+});
