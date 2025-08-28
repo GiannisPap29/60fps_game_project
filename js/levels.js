@@ -97,6 +97,7 @@ function loadLevel(levelNumber) {
                 const brick = createBrick(tileType, col, row);
                 if (brick) {
                     bricks.push(brick);
+                    game.activeBricksList.push(brick);
                     bricksContainer.appendChild(brick.element);
                     activeBricks++;
                 }

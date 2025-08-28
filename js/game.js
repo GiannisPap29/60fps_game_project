@@ -42,10 +42,11 @@ const game = {
         height: 20,
         speed: 600
     },
-    
+    activeBricksList: [],
     // Bricks array
     bricks: [],
     activeBricks: 0
+    
 };
 
 // DOM elements
@@ -328,10 +329,9 @@ function checkCollisions() {
         game.ball.vy = -Math.abs(Math.cos(angle) * game.ball.speed);
     }
     
-    // Brick collisions
-    for (let i = 0; i < game.bricks.length; i++) {
-        const brick = game.bricks[i];
-        if (brick.destroyed) continue;
+    // Optimized - only check active bricks (reverse loop for safe removal)
+    for (let i = game.activeBricksList.length - 1; i >= 0; i--) {
+        const brick = game.activeBricksList[i];
         
         if (game.ball.x + game.ball.radius >= brick.x &&
             game.ball.x - game.ball.radius <= brick.x + brick.width &&
@@ -340,6 +340,9 @@ function checkCollisions() {
             
             // Simple bounce - reverse Y velocity
             game.ball.vy = -game.ball.vy;
+            
+            // Remove from active list immediately
+            game.activeBricksList.splice(i, 1);
             
             // Destroy brick
             brick.destroyed = true;
@@ -361,49 +364,19 @@ function checkCollisions() {
 
 // Render game
 function render() {
-    // Update HUD - check for null elements with debugging
-    try {
-        if (elements.score) {
-            elements.score.textContent = `Score: ${game.score}`;
-        } else {
-            console.error('elements.score is null');
-        }
-        
-        if (elements.lives) {
-            elements.lives.textContent = `Lives: ${game.lives}`;
-        } else {
-            console.error('elements.lives is null');
-        }
-        
-        if (elements.level) {
-            elements.level.textContent = `Level: ${game.level}`;
-        } else {
-            console.error('elements.level is null');
-        }
-        
-        if (elements.gameTime) {
-            const minutes = Math.floor(game.gameTime / 60);
-            const seconds = game.gameTime % 60;
-            elements.gameTime.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-        } else {
-            console.error('elements.gameTime is null');
-        }
-        
-        // Update game objects - check for null elements
-        if (elements.ball) {
-            elements.ball.style.transform = `translate(${game.ball.x - game.ball.radius}px, ${game.ball.y - game.ball.radius}px)`;
-        } else {
-            console.error('elements.ball is null');
-        }
-        
-        if (elements.paddle) {
-            elements.paddle.style.transform = `translate(${game.paddle.x}px, ${game.paddle.y}px)`;
-        } else {
-            console.error('elements.paddle is null');
-        }
-    } catch (error) {
-        console.error('Render error:', error);
+    // Update HUD - no console calls, simple null checks
+    elements.score && (elements.score.textContent = `Score: ${game.score}`);
+    elements.lives && (elements.lives.textContent = `Lives: ${game.lives}`);
+    elements.level && (elements.level.textContent = `Level: ${game.level}`);
+
+    if (elements.gameTime) {
+        const minutes = Math.floor(game.gameTime / 60);
+        const seconds = game.gameTime % 60;
+        elements.gameTime.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     }
+    // GPU accelerated with translate3d
+    elements.ball && (elements.ball.style.transform = `translate3d(${game.ball.x - game.ball.radius}px, ${game.ball.y - game.ball.radius}px, 0)`);
+    elements.paddle && (elements.paddle.style.transform = `translate3d(${game.paddle.x}px, ${game.paddle.y}px, 0)`);
 }
 
 // Game state functions

@@ -103,6 +103,8 @@ body {
     border-radius: 50%;
     will-change: transform;
     z-index: 20;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0); 
 }
 
 /* PADDLE */
@@ -115,6 +117,8 @@ body {
     border-radius: 4px;
     will-change: transform;
     z-index: 19;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
 }
 
 /* BRICKS CONTAINER */
