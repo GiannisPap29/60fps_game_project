@@ -1,333 +1,216 @@
 /**
- * LEVELS.JS - Optimized Level Management
- * Uses preloaded data for instant level loading with zero frame drops
+ * LEVELS.JS - Simple Level Data for Arkanoid
+ * Contains tile maps and level loading functions
  */
 
-import { TILE_TYPES, SCORING } from './constants.js';
-import { gameState, elements, levelComplete, addScore } from './gameState.js';
-import { createTileGrid, clearAllTiles, isLevelComplete, validateLevelData } from './tiles.js';
-import GamePreloader from './preloader.js';
+// Brick constants
+const BRICK_WIDTH = 80;
+const BRICK_HEIGHT = 30;
+const BRICK_SPACING_X = 85;
+const BRICK_SPACING_Y = 35;
+const BRICK_START_X = 10;  
+const BRICK_START_Y = 50;
 
-// ========== INSTANT LEVEL LOADING (No File I/O) ==========
-export function loadLevel(levelNumber) {
-    console.log(`📄 Loading level ${levelNumber} from preloader...`);
+// Tile types
+const TILES = {
+    EMPTY: 0,
+    WEAK: 1,     // Light blue, 1 hit, 10 points
+    NORMAL: 2,   // Orange, 1 hit, 25 points  
+    STRONG: 3    // Red, 2 hits, 50 points
+};
+
+// Tile configurations
+const TILE_CONFIG = {
+    [TILES.WEAK]: { color: '#87CEEB', health: 1, points: 10 },
+    [TILES.NORMAL]: { color: '#FF8C00', health: 1, points: 25 },
+    [TILES.STRONG]: { color: '#DC143C', health: 2, points: 50 }
+};
+
+// Level data - simple 2D arrays
+const LEVELS = {
+    1: [
+        [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    ],
     
-    // Try to get preloaded data first
-    if (GamePreloader.isReady()) {
-        const preloadedLevel = GamePreloader.getLevel(levelNumber);
-        if (preloadedLevel) {
-            console.log(`✅ Level ${levelNumber} loaded instantly from cache`);
-            return preloadedLevel.data;
-        }
+    2: [
+        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
+        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    ],
+    
+    3: [
+        [0, 0, 0, 0, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0],
+        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+        [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    ],
+    
+    4: [
+        [0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 2, 3, 3, 2, 0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 1, 2, 3, 3, 2, 1, 0, 0, 0, 0, 0],
+        [0, 0, 1, 1, 2, 3, 3, 2, 1, 1, 0, 0, 0, 0],
+        [0, 1, 1, 1, 2, 3, 3, 2, 1, 1, 1, 0, 0, 0]
+    ],
+    
+    5: [
+        [3, 0, 3, 0, 3, 0, 3, 0, 3, 0, 3, 0, 3, 0],
+        [0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2],
+        [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0],
+        [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+        [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+    ]
+};
+
+/**
+ * Load and create bricks for a level
+ * @param {number} levelNumber - Level number (1-5)
+ * @returns {object} - Level information
+ */
+function loadLevel(levelNumber) {
+    const levelData = LEVELS[levelNumber];
+    if (!levelData) {
+        console.error(`Level ${levelNumber} not found`);
+        return null;
     }
     
-    // Fallback: preloader failed or not ready
-    console.warn(`⚠️ Level ${levelNumber} not preloaded, falling back to sync loading`);
-    throw new Error(`Level ${levelNumber} not available - preloader may have failed`);
-}
-
-// ========== OPTIMIZED LEVEL START ==========
-export function startLevel(levelNumber) {
-    console.log(`🎯 Starting level ${levelNumber}...`);
+    // Clear existing bricks
+    const bricksContainer = document.getElementById('bricksContainer');
+    bricksContainer.innerHTML = '';
     
-    try {
-        // Get level data (instant if preloaded)
-        const levelData = loadLevel(levelNumber);
-        
-        if (!validateLevelData(levelData)) {
-            throw new Error(`Invalid level data for level ${levelNumber}`);
-        }
-        
-        // Clear existing tiles
-        clearAllTiles();
-        
-        // Create new tile grid
-        const tiles = createTileGrid(levelData);
-        
-        if (tiles.length === 0) {
-            throw new Error('Failed to create tiles from level data');
-        }
-        
-        // Update game state
-        gameState.currentLevel = levelNumber;
-        gameState.levelStats.startTime = Date.now();
-        gameState.levelStats.livesLost = 0;
-        gameState.levelStats.perfect = false;
-        
-        // Update UI display
-        updateLevelDisplay();
-        
-        console.log(`✅ Level ${levelNumber} started with ${tiles.length} tiles`);
-        return true;
-        
-    } catch (error) {
-        console.error(`❌ Failed to start level ${levelNumber}:`, error);
-        
-        // Try fallback loading for critical failure recovery
-        if (GamePreloader.isReady()) {
-            return tryFallbackLevelStart(levelNumber);
-        }
-        
-        return false;
-    }
-}
-
-// ========== FALLBACK LEVEL LOADING (Emergency Only) ==========
-function tryFallbackLevelStart(levelNumber) {
-    console.log(`🔄 Attempting fallback loading for level ${levelNumber}...`);
+    const bricks = [];
+    let activeBricks = 0;
     
-    try {
-        // Create minimal test level as absolute fallback
-        const fallbackLevelData = createFallbackLevel(levelNumber);
-        
-        clearAllTiles();
-        const tiles = createTileGrid(fallbackLevelData);
-        
-        if (tiles.length > 0) {
-            gameState.currentLevel = levelNumber;
-            gameState.levelStats.startTime = Date.now();
-            updateLevelDisplay();
+    // Create bricks from level data
+    for (let row = 0; row < levelData.length; row++) {
+        for (let col = 0; col < levelData[row].length; col++) {
+            const tileType = levelData[row][col];
             
-            console.log(`⚠️ Level ${levelNumber} started with fallback data`);
-            return true;
-        }
-        
-    } catch (fallbackError) {
-        console.error(`❌ Fallback loading also failed:`, fallbackError);
-    }
-    
-    return false;
-}
-
-// ========== EMERGENCY FALLBACK LEVEL DATA ==========
-function createFallbackLevel(levelNumber) {
-    console.log('🆘 Creating emergency fallback level...');
-    
-    // Simple fallback patterns based on level number
-    const patterns = {
-        1: [ // Simple row
-            [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        ],
-        2: [ // Two rows
-            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
-            [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-        ]
-    };
-    
-    // Use pattern or default
-    return patterns[levelNumber] || patterns[1];
-}
-
-// ========== OPTIMIZED LEVEL COMPLETION CHECK ==========
-export function checkLevelComplete() {
-    // Only check if we're actually playing
-    if (gameState.currentState !== 'playing') {
-        return false;
-    }
-    
-    if (isLevelComplete()) {
-        console.log(`🎉 Level ${gameState.currentLevel} completed!`);
-        
-        // Calculate completion bonus
-        const bonus = calculateLevelBonus();
-        if (bonus > 0) {
-            addScore(bonus);
-            console.log(`💰 Level completion bonus: ${bonus} points`);
-        }
-        
-        // Update level stats
-        gameState.levelStats.endTime = Date.now();
-        
-        // Trigger level complete state
-        levelComplete();
-        
-        // Emit event for UI controller
-        const event = new CustomEvent('levelComplete', {
-            detail: {
-                level: gameState.currentLevel,
-                bonus: bonus,
-                perfect: gameState.levelStats.perfect,
-                score: gameState.score
-            }
-        });
-        document.dispatchEvent(event);
-        
-        return true;
-    }
-    return false;
-}
-
-function calculateLevelBonus() {
-    let bonus = SCORING.LEVEL_COMPLETE_BONUS;
-    
-    // Perfect level bonus (no lives lost)
-    if (gameState.levelStats.livesLost === 0) {
-        bonus += SCORING.PERFECT_LEVEL_BONUS;
-        gameState.levelStats.perfect = true;
-        console.log('🏆 Perfect level - no lives lost!');
-    }
-    
-    return bonus;
-}
-
-// ========== INSTANT LEVEL PROGRESSION ==========
-export function nextLevel() {
-    const nextLevelNumber = gameState.currentLevel + 1;
-    console.log(`➡️ Advancing from ${gameState.currentLevel} to ${nextLevelNumber}`);
-    
-    // Change state immediately to prevent loops
-    gameState.currentState = 'loading';
-    
-    try {
-        // Check if next level is preloaded
-        if (GamePreloader.isReady()) {
-            const nextLevelData = GamePreloader.getLevel(nextLevelNumber);
-            if (nextLevelData) {
-                console.log(`🚀 Level ${nextLevelNumber} ready from preloader`);
-                
-                const success = startLevel(nextLevelNumber);
-                if (success) {
-                    gameState.currentState = 'playing';
-                    console.log(`✅ Advanced to level ${nextLevelNumber} instantly`);
-                    return true;
+            if (tileType !== TILES.EMPTY) {
+                const brick = createBrick(tileType, col, row);
+                if (brick) {
+                    bricks.push(brick);
+                    bricksContainer.appendChild(brick.element);
+                    activeBricks++;
                 }
             }
         }
-        
-        // Level not preloaded or failed to start
-        console.log(`❌ Level ${nextLevelNumber} not available`);
-        console.log(`🎊 Game completed after level ${gameState.currentLevel}!`);
-        
-        // Trigger game completion
-        gameState.currentState = 'gameOver';
-        return false;
-        
-    } catch (error) {
-        console.error(`❌ Error advancing to level ${nextLevelNumber}:`, error);
-        gameState.currentState = 'gameOver';
-        return false;
-    }
-}
-
-// ========== LEVEL STATUS AND INFO ==========
-export function getCurrentLevel() {
-    return gameState.currentLevel;
-}
-
-export function getLevelStats() {
-    return { ...gameState.levelStats };
-}
-
-export function isLevelPreloaded(levelNumber) {
-    if (!GamePreloader.isReady()) {
-        return false;
     }
     
-    const levelData = GamePreloader.getLevel(levelNumber);
-    return levelData !== null;
-}
-
-export function getAvailableLevels() {
-    if (!GamePreloader.isReady()) {
-        return [];
-    }
-    
-    const available = [];
-    for (let i = 1; i <= 5; i++) {
-        if (GamePreloader.getLevel(i)) {
-            available.push(i);
-        }
-    }
-    
-    return available;
-}
-
-// ========== LEVEL PREVIEW (For Future Features) ==========
-export function getLevelPreview(levelNumber) {
-    if (!GamePreloader.isReady()) {
-        return null;
-    }
-    
-    const levelData = GamePreloader.getLevel(levelNumber);
-    if (!levelData) {
-        return null;
-    }
+    console.log(`Level ${levelNumber} loaded: ${activeBricks} bricks`);
     
     return {
         number: levelNumber,
-        tileCount: levelData.tileCount,
-        difficulty: getDifficultyRating(levelData.data),
-        preview: createLevelPreview(levelData.data)
+        bricks: bricks,
+        activeBricks: activeBricks
     };
 }
 
-function getDifficultyRating(levelData) {
-    let strongTiles = 0;
-    let totalTiles = 0;
+/**
+ * Create a single brick element
+ * @param {number} type - Brick type (1, 2, or 3)
+ * @param {number} col - Grid column
+ * @param {number} row - Grid row
+ * @returns {object} - Brick object with element and properties
+ */
+function createBrick(type, col, row) {
+    const config = TILE_CONFIG[type];
+    if (!config) return null;
     
-    for (let row = 0; row < levelData.length; row++) {
-        for (let col = 0; col < levelData[row].length; col++) {
-            const tileType = levelData[row][col];
-            if (tileType !== TILE_TYPES.EMPTY) {
-                totalTiles++;
-                if (tileType === TILE_TYPES.STRONG) {
-                    strongTiles++;
-                }
-            }
-        }
+    const x = BRICK_START_X + (col * BRICK_SPACING_X);
+    const y = BRICK_START_Y + (row * BRICK_SPACING_Y);
+    
+    const brick = {
+        type: type,
+        x: x,
+        y: y,
+        width: BRICK_WIDTH,
+        height: BRICK_HEIGHT,
+        health: config.health,
+        maxHealth: config.health,
+        points: config.points,
+        destroyed: false,
+        element: null
+    };
+    
+    // Create DOM element
+    const element = document.createElement('div');
+    element.className = 'brick';
+    element.style.position = 'absolute';
+    element.style.left = x + 'px';
+    element.style.top = y + 'px';
+    element.style.width = BRICK_WIDTH + 'px';
+    element.style.height = BRICK_HEIGHT + 'px';
+    element.style.backgroundColor = config.color;
+    element.style.border = '1px solid rgba(255, 255, 255, 0.3)';
+    element.style.borderRadius = '4px';
+    element.style.transition = 'opacity 150ms ease-out';
+    
+    // Add visual effects based on type
+    if (type === TILES.STRONG) {
+        element.style.border = '2px solid rgba(255, 255, 255, 0.5)';
+        element.style.boxShadow = '0 0 10px rgba(220, 20, 60, 0.5)';
     }
     
-    const strongRatio = strongTiles / totalTiles;
+    brick.element = element;
     
-    if (strongRatio > 0.3) return 'Hard';
-    if (strongRatio > 0.1) return 'Medium';
-    return 'Easy';
+    return brick;
 }
 
-function createLevelPreview(levelData) {
-    // Create a simple ASCII preview for debugging
-    let preview = '';
-    for (let row = 0; row < levelData.length; row++) {
-        for (let col = 0; col < levelData[row].length; col++) {
-            const tileType = levelData[row][col];
-            switch (tileType) {
-                case TILE_TYPES.EMPTY: preview += ' '; break;
-                case TILE_TYPES.WEAK: preview += '░'; break;
-                case TILE_TYPES.NORMAL: preview += '▒'; break;
-                case TILE_TYPES.STRONG: preview += '█'; break;
-                default: preview += '?'; break;
+/**
+ * Check if level exists
+ * @param {number} levelNumber - Level number to check
+ * @returns {boolean} - True if level exists
+ */
+function hasLevel(levelNumber) {
+    return LEVELS.hasOwnProperty(levelNumber);
+}
+
+/**
+ * Get total number of levels
+ * @returns {number} - Total levels available
+ */
+function getTotalLevels() {
+    return Object.keys(LEVELS).length;
+}
+
+/**
+ * Get level preview (for debugging)
+ * @param {number} levelNumber - Level number
+ * @returns {string} - ASCII representation of level
+ */
+function getLevelPreview(levelNumber) {
+    const levelData = LEVELS[levelNumber];
+    if (!levelData) return null;
+    
+    let preview = `Level ${levelNumber}:\n`;
+    levelData.forEach(row => {
+        let line = '';
+        row.forEach(tile => {
+            switch (tile) {
+                case TILES.EMPTY: line += ' '; break;
+                case TILES.WEAK: line += '▒'; break;
+                case TILES.NORMAL: line += '▓'; break;
+                case TILES.STRONG: line += '█'; break;
+                default: line += '?'; break;
             }
-        }
-        preview += '\n';
-    }
+        });
+        preview += line + '\n';
+    });
+    
     return preview;
 }
 
-// ========== INTERNAL UTILITIES ==========
-function updateLevelDisplay() {
-    if (elements.levelDisplay) {
-        elements.levelDisplay.textContent = `Level: ${gameState.currentLevel}`;
-    }
-}
-
-// ========== DEBUG AND DIAGNOSTICS ==========
-export function getLevelSystemDebugInfo() {
-    const preloaderStatus = GamePreloader.getStatus();
-    const availableLevels = getAvailableLevels();
-    
-    return {
-        currentLevel: gameState.currentLevel,
-        preloaderReady: GamePreloader.isReady(),
-        availableLevels: availableLevels,
-        preloaderStatus: preloaderStatus,
-        levelStats: getLevelStats(),
-        canAdvance: availableLevels.includes(gameState.currentLevel + 1)
-    };
-}
+// Add to global scope for game.js to use
+window.loadLevel = loadLevel;
+window.hasLevel = hasLevel;
+window.getTotalLevels = getTotalLevels;
+window.getLevelPreview = getLevelPreview;
+window.TILES = TILES;

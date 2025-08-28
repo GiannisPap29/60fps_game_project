@@ -1,430 +1,592 @@
-/**
- * GAME.JS - Optimized Game Controller
- * Integrated with preloader for instant startup and zero frame drops
- */
+// Game constants
+const GAME_WIDTH = 1000;  
+const GAME_HEIGHT = 800;
+const HUD_WIDTH = 200;  
+const HUD_HEIGHT = 0; 
 
-import { GAME_STATES } from './constants.js';
-import InputManager from './inputManager.js';
-import GamePreloader from './preloader.js';
+// Game states
+const STATES = {
+    MENU: 'menu',
+    PLAYING: 'playing',
+    PAUSED: 'paused',
+    LEVEL_COMPLETE: 'levelComplete',
+    GAME_OVER: 'gameOver'
+};
 
+// Game state
+const game = {
+    state: STATES.MENU,
+    score: 0,
+    lives: 3,
+    level: 1,
+    startTime: 0,
+    gameTime: 0,
+    playerName: '',
+    
+    // Ball state
+    ball: {
+        x: GAME_WIDTH / 2,
+        y: GAME_HEIGHT - 60,
+        vx: 0,
+        vy: 0,
+        radius: 8,
+        speed: 400,
+        stuck: true
+    },
+    
+    // Paddle state  
+    paddle: {
+        x: (GAME_WIDTH - 120) / 2,
+        y: GAME_HEIGHT - 30,
+        width: 120,
+        height: 20,
+        speed: 600
+    },
+    
+    // Bricks array
+    bricks: [],
+    activeBricks: 0
+};
 
-import { 
-    gameState, 
-    elements, 
-    initElements, 
-    resetGameState,
-    pauseGame,
-    resumeGame,
-    startGameTimer,
-    updateGameTimer
-} from './gameState.js';
+// DOM elements
+const elements = {};
 
-import { initPlayer } from './player.js';
-import UIController from './uiController.js';
-import { startLevel, checkLevelComplete, nextLevel } from './levels.js';
-import { 
-    updateBallPhysics, 
-    updatePaddlePhysics, 
-    checkAllCollisions,
-    resetBallToStart,
-    initPhysics
-} from './physics.js';
+// Input state
+const keys = {};
 
-import { 
-    render, 
-    initRendering, 
-    showMessage,
-    flashScreen,
-    shakeScreen
-} from './rendering.js';
-
-// ========== GAME LOOP STATE ==========
+// Game loop variables
 let gameRunning = false;
-let lastUpdateTime = 0;
-let animationFrameId = null;
-let gameInitialized = false;
+let animationId = null;
+let lastTime = 0;
 
-// ========== OPTIMIZED MAIN GAME LOOP ==========
-function gameLoop(currentTime) {
-    if (!gameRunning) {
-        return;
+// Initialize game
+function init() {
+    console.log('Initializing Arkanoid...');
+    
+    // Get DOM elements with debug logging
+    elements.playerSection = document.getElementById('playerSection');
+    console.log('playerSection:', elements.playerSection);
+    
+    elements.gameContainer = document.getElementById('gameContainer');
+    console.log('gameContainer:', elements.gameContainer);
+    
+    elements.playerNameInput = document.getElementById('playerNameInput');
+    console.log('playerNameInput:', elements.playerNameInput);
+    
+    elements.highscoresList = document.getElementById('highscoresList');
+    console.log('highscoresList:', elements.highscoresList);
+    
+    elements.playername = document.getElementById('playername');
+    console.log('playername:', elements.playername);
+    
+    elements.ball = document.getElementById('ball');
+    console.log('ball:', elements.ball);
+    
+    elements.paddle = document.getElementById('paddle');
+    console.log('paddle:', elements.paddle);
+    
+    elements.bricksContainer = document.getElementById('bricksContainer');
+    console.log('bricksContainer:', elements.bricksContainer);
+    
+    elements.score = document.getElementById('score');
+    console.log('score:', elements.score);
+    
+    elements.lives = document.getElementById('lives');
+    console.log('lives:', elements.lives);
+    
+    elements.level = document.getElementById('level');
+    console.log('level:', elements.level);
+    
+    elements.gameTime = document.getElementById('gameTime');
+    console.log('gameTime:', elements.gameTime);
+    
+    elements.gameMessages = document.getElementById('gameMessages');
+    console.log('gameMessages:', elements.gameMessages);
+    
+    elements.levelComplete = document.getElementById('levelComplete');
+    console.log('levelComplete:', elements.levelComplete);
+    
+    elements.gameOver = document.getElementById('gameOver');
+    console.log('gameOver:', elements.gameOver);
+    
+    elements.pauseMenu = document.getElementById('pauseMenu');
+    console.log('pauseMenu:', elements.pauseMenu);
+    
+    // Setup input listeners
+    setupInput();
+    
+    // Show main menu
+    showMainMenu();
+    
+    console.log('Game initialized');
+}
+
+// Input handling
+function setupInput() {
+    document.addEventListener('keydown', (e) => {
+        // Allow normal typing in input field, but handle game keys
+        if (e.target.tagName === 'INPUT') {
+            // Only handle SPACE and ENTER for game control even in input
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                handleGameInput(e.code);
+            }
+            return;
+        }
+        
+        e.preventDefault();
+        
+        // Set key as pressed for continuous movement
+        keys[e.code] = true;
+        
+        // Handle discrete key events (only once per press)
+        if (!keys[e.code + '_pressed']) {
+            keys[e.code + '_pressed'] = true;
+            
+            // Only handle non-movement keys as discrete events
+            if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') {
+                handleGameInput(e.code);
+            }
+        }
+    });
+    
+    document.addEventListener('keyup', (e) => {
+        // Don't interfere with input typing
+        if (e.target.tagName === 'INPUT') {
+            return;
+        }
+        
+        e.preventDefault();
+        keys[e.code] = false;
+        keys[e.code + '_pressed'] = false;
+    });
+}
+
+function handleGameInput(keyCode) {
+    console.log('Game input received:', keyCode, 'State:', game.state); // Debug line
+    
+    switch (game.state) {
+        case STATES.MENU:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                startGame();
+            }
+            break;
+            
+        case STATES.PLAYING:
+            if (keyCode === 'Space') {
+                if (game.ball.stuck) {
+                    launchBall();
+                } else {
+                    pauseGame();
+                }
+            }
+            break;
+            
+        case STATES.PAUSED:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                resumeGame();
+            }
+            break;
+            
+        case STATES.LEVEL_COMPLETE:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                nextLevel();
+            }
+            break;
+            
+        case STATES.GAME_OVER:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                showMainMenu();
+            }
+            break;
     }
+}
+
+// Game loop
+function gameLoop(currentTime) {
+    if (!gameRunning) return;
     
-    // Calculate delta time (capped for stability)
-    const deltaTime = Math.min((currentTime - lastUpdateTime) / 1000, 1/30);
-    lastUpdateTime = currentTime;
+    const deltaTime = Math.min((currentTime - lastTime) / 1000, 1/30);
+    lastTime = currentTime;
     
-    // Update input system first
-    InputManager.update();
-    
-    // Update game systems
+    // Update game
     update(deltaTime);
     
-    // Render everything
+    // Render
     render();
     
-    // Update UI (HUD)
-    UIController.updateHUD();
-    UIController.updateGameStateVisuals();
-    
-    // Continue the loop
-    animationFrameId = requestAnimationFrame(gameLoop);
+    animationId = requestAnimationFrame(gameLoop);
 }
 
+// Update game logic
 function update(deltaTime) {
-    // Only update physics if game is playing and not paused
-    if (gameState.currentState !== GAME_STATES.PLAYING) {
+    if (game.state !== STATES.PLAYING) return;
+    
+    // Update game time
+    game.gameTime = Math.floor((performance.now() - game.startTime) / 1000);
+    
+    // Update paddle
+    updatePaddle(deltaTime);
+    
+    // Update ball
+    updateBall(deltaTime);
+    
+    // Check collisions
+    checkCollisions();
+    
+    // Check level complete
+    if (game.activeBricks === 0) {
+        levelComplete();
+    }
+}
+
+// Update paddle
+function updatePaddle(deltaTime) {
+    let moved = false;
+    
+    // Use the keys object directly for continuous movement
+    if (keys['ArrowLeft']) {
+        game.paddle.x -= game.paddle.speed * deltaTime;
+        moved = true;
+    }
+    if (keys['ArrowRight']) {
+        game.paddle.x += game.paddle.speed * deltaTime;
+        moved = true;
+    }
+    
+    // Keep paddle in bounds
+    if (game.paddle.x < 0) game.paddle.x = 0;
+    if (game.paddle.x > GAME_WIDTH - game.paddle.width) {
+        game.paddle.x = GAME_WIDTH - game.paddle.width;
+    }
+    
+    // Move stuck ball with paddle
+    if (game.ball.stuck && moved) {
+        game.ball.x = game.paddle.x + game.paddle.width / 2;
+    }
+}
+
+// Update ball
+function updateBall(deltaTime) {
+    if (game.ball.stuck) {
+        game.ball.x = game.paddle.x + game.paddle.width / 2;
+        game.ball.y = game.paddle.y - game.ball.radius - 5;
         return;
     }
     
-    // Update game timer
-    updateGameTimer();
-    
-    // Update physics
-    updatePaddlePhysics(deltaTime);
-    updateBallPhysics(deltaTime);
-    
-    // Check collisions
-    checkAllCollisions();
-    
-    // Check level completion
-    checkLevelComplete();
+    game.ball.x += game.ball.vx * deltaTime;
+    game.ball.y += game.ball.vy * deltaTime;
 }
 
-// ========== INSTANT LEVEL ADVANCEMENT ==========
-export function advanceToNextLevel() {
-    console.log('➡️ Advancing to next level...');
+// Launch ball
+function launchBall() {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.5;
+    game.ball.vx = Math.cos(angle) * game.ball.speed;
+    game.ball.vy = Math.sin(angle) * game.ball.speed;
+    game.ball.stuck = false;
+}
+
+// Check all collisions
+function checkCollisions() {
+    if (game.ball.stuck) return;
     
-    try {
-        // Call nextLevel() - now synchronous and instant!
-        const success = nextLevel();
+    // Wall collisions
+    if (game.ball.x - game.ball.radius <= 0) {
+        game.ball.x = game.ball.radius;
+        game.ball.vx = Math.abs(game.ball.vx);
+    }
+    if (game.ball.x + game.ball.radius >= GAME_WIDTH) {
+        game.ball.x = GAME_WIDTH - game.ball.radius;
+        game.ball.vx = -Math.abs(game.ball.vx);
+    }
+    if (game.ball.y - game.ball.radius <= 0) {  // Top wall at y=0
+        game.ball.y = game.ball.radius;
+        game.ball.vy = Math.abs(game.ball.vy);
+    }
+    
+    // Bottom wall (ball lost)
+    if (game.ball.y + game.ball.radius > GAME_HEIGHT) {
+        ballLost();
+        return;
+    }
+    
+    // Paddle collision
+    if (game.ball.vy > 0 && 
+        game.ball.x + game.ball.radius >= game.paddle.x &&
+        game.ball.x - game.ball.radius <= game.paddle.x + game.paddle.width &&
+        game.ball.y + game.ball.radius >= game.paddle.y &&
+        game.ball.y - game.ball.radius <= game.paddle.y + game.paddle.height) {
         
-        if (success) {
-            resetBallToStart();
-            showMessage(`Level ${gameState.currentLevel}`, 2000);
-            console.log(`✅ Advanced to level ${gameState.currentLevel} instantly`);
-        } else {
-            showMessage('Congratulations! You completed all levels!', 3000);
+        game.ball.y = game.paddle.y - game.ball.radius;
+        
+        // Calculate bounce angle based on hit position
+        const hitPos = (game.ball.x - (game.paddle.x + game.paddle.width / 2)) / (game.paddle.width / 2);
+        const maxAngle = Math.PI / 3; // 60 degrees
+        const angle = hitPos * maxAngle;
+        
+        game.ball.vx = Math.sin(angle) * game.ball.speed;
+        game.ball.vy = -Math.abs(Math.cos(angle) * game.ball.speed);
+    }
+    
+    // Brick collisions
+    for (let i = 0; i < game.bricks.length; i++) {
+        const brick = game.bricks[i];
+        if (brick.destroyed) continue;
+        
+        if (game.ball.x + game.ball.radius >= brick.x &&
+            game.ball.x - game.ball.radius <= brick.x + brick.width &&
+            game.ball.y + game.ball.radius >= brick.y &&
+            game.ball.y - game.ball.radius <= brick.y + brick.height) {
+            
+            // Simple bounce - reverse Y velocity
+            game.ball.vy = -game.ball.vy;
+            
+            // Destroy brick
+            brick.destroyed = true;
+            brick.element.style.opacity = '0';
             setTimeout(() => {
-                endGame();
-            }, 3000);
+                if (brick.element.parentNode) {
+                    brick.element.parentNode.removeChild(brick.element);
+                }
+            }, 150);
+            
+            // Add score
+            game.score += brick.points;
+            game.activeBricks--;
+            
+            break; // Only hit one brick per frame
         }
-    } catch (error) {
-        console.error('❌ Error advancing to next level:', error);
-        showMessage('Error loading next level', 2000);
     }
 }
 
-// ========== OPTIMIZED GAME STARTUP ==========
-export function startGame() {
-    if (!gameInitialized) {
-        console.error('❌ Game not initialized! Call initGame() first.');
-        return false;
-    }
-    
-    // Prevent multiple starts
-    if (gameRunning) {
-        console.log('⚠️ Game already running - stopping existing loop first');
-        stopGame();
-    }
-    
-    console.log('🎮 Starting optimized game...');
-    
+// Render game
+function render() {
+    // Update HUD - check for null elements with debugging
     try {
-        // Check preloader status
-        if (!GamePreloader.isReady()) {
-            console.warn('⚠️ Preloader not ready - some features may be slower');
-        }
-        
-        // Start first level (now instant!)
-        const success = startLevel(1);
-        
-        if (success) {
-            // Start game timer
-            startGameTimer();
-            
-            // Reset ball to start position
-            resetBallToStart();
-            
-            // Start the optimized game loop
-            gameRunning = true;
-            lastUpdateTime = performance.now();
-            animationFrameId = requestAnimationFrame(gameLoop);
-            
-            console.log('🚀 Game started with optimized loop');
-            
-            // Show start message
-            showMessage('Game Started! Press SPACE to launch ball', 3000);
-            
-            return true;
+        if (elements.score) {
+            elements.score.textContent = `Score: ${game.score}`;
         } else {
-            throw new Error('Failed to start first level');
+            console.error('elements.score is null');
         }
         
+        if (elements.lives) {
+            elements.lives.textContent = `Lives: ${game.lives}`;
+        } else {
+            console.error('elements.lives is null');
+        }
+        
+        if (elements.level) {
+            elements.level.textContent = `Level: ${game.level}`;
+        } else {
+            console.error('elements.level is null');
+        }
+        
+        if (elements.gameTime) {
+            const minutes = Math.floor(game.gameTime / 60);
+            const seconds = game.gameTime % 60;
+            elements.gameTime.textContent = `Time: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        } else {
+            console.error('elements.gameTime is null');
+        }
+        
+        // Update game objects - check for null elements
+        if (elements.ball) {
+            elements.ball.style.transform = `translate(${game.ball.x - game.ball.radius}px, ${game.ball.y - game.ball.radius}px)`;
+        } else {
+            console.error('elements.ball is null');
+        }
+        
+        if (elements.paddle) {
+            elements.paddle.style.transform = `translate(${game.paddle.x}px, ${game.paddle.y}px)`;
+        } else {
+            console.error('elements.paddle is null');
+        }
     } catch (error) {
-        console.error('❌ Error starting game:', error);
-        showMessage('Error starting game: ' + error.message, 3000);
-        return false;
+        console.error('Render error:', error);
     }
 }
 
-export function stopGame() {
-    console.log('🛑 Stopping game...');
+// Game state functions
+function startGame() {
+    const playerName = elements.playerNameInput.value.trim();
+    if (!playerName) {
+        alert('Please enter your name!');
+        return;
+    }
     
+    game.playerName = playerName;
+    game.state = STATES.PLAYING;
+    game.score = 0;
+    game.lives = 3;
+    game.level = 1;
+    game.startTime = performance.now();
+    
+    // Update player name in HUD
+    if (elements.playername) {
+        elements.playername.textContent = `Player: ${playerName}`;
+    }
+    
+    elements.playerSection.style.display = 'none';
+    elements.gameContainer.style.display = 'block';
+    
+    // Load level with proper brick assignment
+    const levelResult = loadLevel(1);
+    console.log('Level loaded:', levelResult);
+    
+    if (levelResult) {
+        game.bricks = levelResult.bricks;
+        game.activeBricks = levelResult.activeBricks;
+        console.log('Active bricks:', game.activeBricks);
+    } else {
+        console.error('Failed to load level 1');
+        return;
+    }
+    
+    resetBall();
+    
+    gameRunning = true;
+    lastTime = performance.now();
+    gameLoop(lastTime);
+}
+
+function pauseGame() {
+    game.state = STATES.PAUSED;
+    elements.pauseMenu.style.display = 'block';
+}
+
+function resumeGame() {
+    game.state = STATES.PLAYING;
+    elements.pauseMenu.style.display = 'none';
+}
+
+function levelComplete() {
+    game.state = STATES.LEVEL_COMPLETE;
+    game.score += 500; // Level bonus
+    elements.levelComplete.style.display = 'block';
+}
+
+function nextLevel() {
+    game.level++;
+    elements.levelComplete.style.display = 'none';
+    
+    if (game.level > 5) {
+        gameOver();
+        return;
+    }
+    
+    loadLevel(game.level);
+    resetBall();
+    game.state = STATES.PLAYING;
+}
+
+function ballLost() {
+    game.lives--;
+    
+    if (game.lives <= 0) {
+        gameOver();
+    } else {
+        resetBall();
+    }
+}
+
+function resetBall() {
+    game.ball.x = game.paddle.x + game.paddle.width / 2;
+    game.ball.y = game.paddle.y - game.ball.radius - 5;
+    game.ball.vx = 0;
+    game.ball.vy = 0;
+    game.ball.stuck = true;
+}
+
+function gameOver() {
+    game.state = STATES.GAME_OVER;
     gameRunning = false;
     
-    if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-        animationFrameId = null;
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
     }
     
-    console.log('✅ Game stopped');
+    // Submit score to API
+    submitScore();
+    
+    elements.gameOver.style.display = 'block';
+    document.getElementById('finalScore').textContent = game.score;
 }
 
-export function restartGame() {
-    console.log('🔄 Restarting game...');
+function showMainMenu() {
+    game.state = STATES.MENU;
+    gameRunning = false;
     
-    // Stop current game
-    stopGame();
-    
-    // Reset game state
-    resetGameState();
-    
-    // Start fresh game (now instant!)
-    const success = startGame();
-    
-    if (success) {
-        showMessage('Game Restarted', 2000);
-        console.log('✅ Game restarted successfully');
+    if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
     }
     
-    return success;
+    elements.playerSection.style.display = 'block';
+    elements.gameContainer.style.display = 'none';
+    elements.levelComplete.style.display = 'none';
+    elements.gameOver.style.display = 'none';
+    elements.pauseMenu.style.display = 'none';
+    
+    loadHighScores();
 }
 
-export function endGame() {
-    console.log('🏁 Ending game...');
-    
-    // Stop the game loop
-    stopGame();
-    
-    // Trigger game over event for UI
-    const event = new CustomEvent('gameOver');
-    document.dispatchEvent(event);
-    
-    console.log('✅ Game ended');
-}
-
-// ========== OPTIMIZED INITIALIZATION ==========
-export async function initGame() {
-    console.log('🚀 Initializing Optimized Arkanoid...');
+// API functions
+async function loadHighScores() {
     try {
-        // Wait for preloader to complete (if still running)
-        const maxWaitTime = 5000; // 5 seconds max wait
-        const startWait = performance.now();
-        
-        while (!GamePreloader.isReady() && (performance.now() - startWait) < maxWaitTime) {
-            await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        
-        if (GamePreloader.isReady()) {
-            console.log('✅ Preloader ready - using optimized loading');
-        } else {
-            console.warn('⚠️ Preloader not ready - falling back to normal loading');
-        }
-        
-        // Initialize DOM elements (now using preloader cache)
-        if (!initElements()) {
-            throw new Error('Failed to initialize DOM elements');
-        }
-        
-        // Initialize input system
-        InputManager.init();
-        
-        // initialize physics
-        initPhysics();
-
-
-        // Initialize rendering system (now uses cached elements)
-        initRendering();
-        
-        // Initialize player system
-        await initPlayer();
-        
-        // Initialize UI controller
-        await UIController.init();
-        
-        // Mark as initialized
-        gameInitialized = true;
-        
-        console.log('✅ Optimized game initialization complete!');
-        console.log('📊 Preloader status:', GamePreloader.getStatus());
-        
-        return true;
-        
+        const response = await fetch('http://localhost:8080/api/scores');
+        const scores = await response.json();
+        displayHighScores(scores);
     } catch (error) {
-        console.error('❌ Game initialization failed:', error);
-        alert('Game failed to initialize. Please refresh the page.');
-        return false;
+        console.error('Error loading high scores:', error);
+        elements.highscoresList.innerHTML = '<div class="error-message">Could not load scores</div>';
     }
 }
 
-// ========== GAME EVENTS (Performance Optimized) ==========
-export function onBallLost() {
-    console.log('💔 Ball lost event');
-    shakeScreen(3, 200);
-    flashScreen('rgba(255, 0, 0, 0.3)', 200);
-}
-
-export function onTileDestroyed(tile, points) {
-    console.log(`💥 Tile destroyed: +${points} points`);
-    // Could add particle effects here in the future
-}
-
-export function onLevelComplete() {
-    console.log('🎉 Level complete event');
-    flashScreen('rgba(0, 255, 0, 0.3)', 300);
-    showMessage(`Level ${gameState.currentLevel} Complete!`, 0);
-}
-
-export function onGameOver() {
-    console.log('💀 Game over event');
-    shakeScreen(8, 500);
-    flashScreen('rgba(255, 0, 0, 0.5)', 500);
-}
-
-// ========== PERFORMANCE MONITORING ==========
-function measurePerformance(functionName, fn) {
-    const startTime = performance.now();
-    const result = fn();
-    const endTime = performance.now();
-    
-    if (endTime - startTime > 16.67) { // More than 1 frame at 60 FPS
-        console.warn(`⚠️ Performance: ${functionName} took ${(endTime - startTime).toFixed(2)}ms`);
+function displayHighScores(scores) {
+    if (!scores || scores.length === 0) {
+        elements.highscoresList.innerHTML = '<div class="no-scores">No scores yet! Be the first to play!</div>';
+        return;
     }
     
-    return result;
+    let html = '<div class="top-scores">';
+    scores.slice(0, 5).forEach((score, index) => {
+        const rank = index + 1;
+        const medal = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏅';
+        html += `
+            <div class="score-entry">
+                <span class="rank">${medal} ${rank}</span>
+                <span class="name">${score.name}</span>
+                <span class="score">${score.score.toLocaleString()}</span>
+                <span class="time">${score.time}</span>
+            </div>
+        `;
+    });
+    html += '</div>';
+    elements.highscoresList.innerHTML = html;
 }
 
-// ========== OPTIMIZED GAME MANAGEMENT ==========
-export function pauseGameSafely() {
-    if (gameRunning && gameState.currentState === GAME_STATES.PLAYING) {
-        return pauseGame();
+async function submitScore() {
+    if (game.score <= 0) return;
+    
+    const minutes = Math.floor(game.gameTime / 60);
+    const seconds = game.gameTime % 60;
+    const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    
+    try {
+        await fetch('http://localhost:8080/api/scores', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: game.playerName,
+                score: game.score,
+                time: timeString
+            })
+        });
+    } catch (error) {
+        console.error('Error submitting score:', error);
     }
-    return false;
 }
 
-export function resumeGameSafely() {
-    if (!gameRunning && gameState.currentState === GAME_STATES.PAUSED) {
-        // Resume game loop
-        gameRunning = true;
-        lastUpdateTime = performance.now();
-        animationFrameId = requestAnimationFrame(gameLoop);
-        
-        return resumeGame();
-    }
-    return false;
-}
-
-// ========== CLEANUP ==========
-export function cleanupGame() {
-    console.log('🧹 Cleaning up optimized game...');
-    
-    stopGame();
-    InputManager.cleanup();
-    UIController.cleanup();
-    
-    gameInitialized = false;
-    console.log('✅ Game cleanup complete');
-}
-
-// ========== PERFORMANCE DIAGNOSTICS ==========
-export function getPerformanceInfo() {
-    return {
-        gameRunning: gameRunning,
-        gameInitialized: gameInitialized,
-        preloaderReady: GamePreloader.isReady(),
-        currentFPS: Math.round(gameState.fps),
-        gameState: gameState.currentState,
-        frameDrops: gameState.fps < 58 ? 'DETECTED' : 'NONE',
-        optimizationsActive: {
-            preloader: GamePreloader.isReady(),
-            cachedElements: elements.ball !== null,
-            gameLoop: gameRunning
-        }
-    };
-}
-
-// ========== DEBUG FUNCTIONS ==========
-export function getGameDebugInfo() {
-    return {
-        initialized: gameInitialized,
-        running: gameRunning,
-        gameState: gameState.currentState,
-        currentLevel: gameState.currentLevel,
-        score: gameState.score,
-        lives: gameState.lives,
-        ballPosition: { x: gameState.ball.x, y: gameState.ball.y },
-        ballStuck: gameState.ball.stuck,
-        activeTiles: gameState.activeBricks,
-        totalTiles: gameState.totalBricks,
-        fps: gameState.fps,
-        preloader: GamePreloader.getStatus(),
-        performance: getPerformanceInfo(),
-        input: InputManager.getDebugInfo()
-    };
-}
-
-// ========== OPTIMIZED AUTO INITIALIZATION ==========
-document.addEventListener('DOMContentLoaded', async () => {
-    console.log('📄 DOM loaded, initializing optimized game...');
-    
-    // Small delay to ensure preloader has started
-    setTimeout(async () => {
-        const success = await initGame();
-        if (success) {
-            console.log('✅ Optimized game ready to start!');
-            
-            // Show performance info
-            const perfInfo = getPerformanceInfo();
-            console.log('📊 Performance status:', perfInfo);
-        } else {
-            console.error('❌ Optimized game initialization failed!');
-        }
-    }, 150); // Slightly longer delay for preloader
-});
-
-// ========== CLEANUP ON PAGE UNLOAD ==========
-window.addEventListener('beforeunload', () => {
-    cleanupGame();
-});
-
-// ========== ENHANCED DEBUG EXPORTS ==========
-window.GameDebug = {
-    // Basic info
-    getInfo: getGameDebugInfo,
-    getPerformance: getPerformanceInfo,
-    
-    // Game control
-    startGame,
-    stopGame,
-    restartGame,
-    endGame,
-    
-    // Level control
-    advanceToNextLevel,
-    
-    // State access
-    gameState,
-    elements,
-    
-    // System access
-    InputManager,
-    GamePreloader,
-    
-    // Performance testing
-    measurePerformance,
-    
-    // Safe operations
-    pauseGameSafely,
-    resumeGameSafely
-};
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', init);

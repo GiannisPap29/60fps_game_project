@@ -88,7 +88,6 @@ func handleScores(w http.ResponseWriter, r *http.Request) {
 
 // ========== GET TOP 5 SCORES ==========
 func getTop5Scores(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("📊 Getting top 5 scores...")
 
 	// Load all scores
 	scores, err := loadScores()

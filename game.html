@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2B1810">
-    <title>Arkanoid Remake - Retro Brick Breaker</title>
-    
+    <meta name="format-detection" content="telephone=no">
+    <title>Arkanoid - Retro Brick Breaker</title>
+
     <!-- CSS Files -->
     <link rel="stylesheet" href="styles/game.css">
-    <link rel="stylesheet" href="styles/retro.css">
 </head>
 <body>
     <!-- Player Section - Enter name and start game -->
@@ -55,16 +55,19 @@
 
     <!-- Game Container -->
     <div id="gameContainer" style="display: none;">
-        <!-- HUD - Score, Lives, Level, Time -->
+        <!-- HUD - Score, Lives, Level, Time (MOVED INSIDE GAME CONTAINER) -->
         <div id="hud">
-            <div id="score">Score: 0</div>
-            <div id="lives">Lives: 3</div>
-            <div id="level">Level: 1</div>
-            <div id="gameTime">Time: 00:00</div>
+            <div id="playername">Player : </div>
+            <div id="score">Score : 0</div>
+            <div id="lives">Lives : 3</div>
+            <div id="level">Level : 1</div>
+            <div id="gameTime">Time : 00:00</div>
+            <div id="fps">FPS: 60</div>  
+
         </div>
 
         <!-- Game Area -->
-        <div id="gameArea">
+        <div id="gameArea" data-gpu-accelerated>
             <!-- Ball -->
             <div id="ball"></div>
             
@@ -102,47 +105,11 @@
                 <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>
         </div>
-
-        <!-- FPS Counter (for development) -->
-        <div id="fps">FPS: 60</div>
     </div>
 
-    <!-- JavaScript Files - Load as ES6 Modules -->
-    <script type="module" src="js/constants.js"></script>
-    <script type="module" src="js/inputManager.js"></script>
-    <script type="module" src="js/gameState.js"></script>
-    <script type="module" src="js/player.js"></script>
-    <script type="module" src="js/uiController.js"></script>
-    <script type="module" src="js/tiles.js"></script>
-    <script type="module" src="js/levels.js"></script>
-    <script type="module" src="js/physics.js"></script>
-    <script type="module" src="js/rendering.js"></script>
-    <script type="module" src="js/game.js"></script>
-    <script type="module" src="js/preloader.js"></script>
-
-    <script type="module">
-  import Stats from 'https://cdnjs.cloudflare.com/ajax/libs/stats.js/r17/Stats.min.js';
-
-  const stats = new Stats();
-  document.body.appendChild(stats.dom);
-  stats.dom.id = "fps-stats"; // optional for styling
-
-    // CSS
-    const style = document.createElement('style');
-    style.textContent = `
-    #fps-stats {
-        transform: scale(2);
-        transform-origin: top left;
-    }
-    `;
-    document.head.appendChild(style);
-  function animate() {
-    stats.begin();
-    requestAnimationFrame(animate);
-    stats.end();
-  }
-
-  requestAnimationFrame(animate);
-</script>
+    <!-- JavaScript Files -->
+    <script src="js/physics.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/game.js"></script>
 </body>
 </html>

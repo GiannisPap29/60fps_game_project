@@ -1,668 +1,304 @@
-/**
- * GAME.CSS - Performance-Optimized Styles
- * GPU acceleration, minimal repaints, and optimized animations
- */
+/* GAME.CSS - Restructured for Proper Layout */
+/* Clean positioning with proper containment */
 
-/* ========== RESET & BASE OPTIMIZATION ========== */
 * {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
-}
-
-html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #000;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    user-select: none;
-    
-    /* Performance optimizations */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeSpeed;
 }
 
 body {
+    font-family: Arial, sans-serif;
+    background-color: #1a1a1a;
+    color: #ffffff;
+    overflow: hidden;
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     min-height: 100vh;
-    
-    /* GPU acceleration for body */
-    transform: translateZ(0);
-    backface-visibility: hidden;
 }
 
-/* ========== MAIN MENU SECTION ========== */
+/* MAIN MENU SECTION */
 #playerSection {
-    text-align: center;
-    background: #222;
-    padding: 30px;
-    border-radius: 8px;
-    border: 1px solid #444;
-    min-width: 400px;
-    
-    /* GPU acceleration */
-    transform: translateZ(0);
-    will-change: transform;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: #2a2a2a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
 }
 
-#playerSection h1 {
-    color: #fff;
-    font-size: 28px;
+/* GAME CONTAINER - CENTERED */
+#gameContainer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 1200px;
+    height: 800px;
+    background-color: #000000;
+    border: 2px solid #ffffff;
+    display: none;
+    overflow: hidden;
+    z-index: 50;
+}
+
+/* HUD - LEFT SIDEBAR */
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200px;
+    height: 100%;
+    background-color: #333333;
+    border-right: 2px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    gap: 15px;
+    z-index: 5;
+}
+
+#hud > div {
+    width: 100%;
+    text-align: left;
+}
+
+#playername { color: #ffffff; }
+#score { color: #ffaa00; }
+#lives { color: #ff4444; }
+#level { color: #00ff00; }
+#gameTime { color: #00aaff; }
+
+
+/* GAME AREA - RIGHT SIDE */
+#gameArea {
+    position: absolute;
+    top: 0;
+    left: 200px;
+    width: 1000px;
+    height: 800px;
+    background-color: #111111;
+    overflow: hidden;
+    z-index: 10;
+}
+
+/* BALL */
+#ball {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background-color: #ffffff;
+    border: 2px solid #00aaff;
+    border-radius: 50%;
+    will-change: transform;
+    z-index: 20;
+}
+
+/* PADDLE */
+#paddle {
+    position: absolute;
+    width: 120px;
+    height: 20px;
+    background-color: #00aaff;
+    border: 1px solid #ffffff;
+    border-radius: 4px;
+    will-change: transform;
+    z-index: 19;
+}
+
+/* BRICKS CONTAINER */
+#bricksContainer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 15;
+}
+
+/* INDIVIDUAL BRICKS */
+.brick {
+    position: absolute;
+    will-change: opacity;
+    transition: opacity 150ms ease-out;
+}
+
+/* GAME MESSAGES - OVERLAY */
+#gameMessages {
+    position: absolute;
+    top: 0;
+    left: 200px;
+    width: 1000px;
+    height: 800px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 30;
+    background-color: rgba(0, 0, 0, 0.1); /* Subtle background to see overlay area */
+}
+
+#levelComplete, #gameOver, #pauseMenu {
+    background-color: rgba(0, 0, 0, 0.9);
+    border: 2px solid #ffffff;
+    padding: 30px;
+    text-align: center;
+    color: #ffffff;
+    display: none;
+    pointer-events: all;
+    border-radius: 8px;
+    min-width: 400px;
+}
+
+#levelComplete h2 { color: #00ff00; margin-bottom: 15px; }
+#gameOver h2 { color: #ff4444; margin-bottom: 15px; }
+#pauseMenu h2 { color: #ffaa00; margin-bottom: 15px; }
+
+.game-over-options, .pause-options {
+    margin: 20px 0;
+}
+
+.game-over-option, .pause-option {
+    padding: 10px 20px;
+    margin: 5px;
+    background-color: #333333;
+    border: 1px solid #666666;
+    color: #ffffff;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.game-over-option.selected, .pause-option.selected {
+    background-color: #666666;
+    border-color: #ffffff;
+}
+
+.keyboard-hint {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #aaaaaa;
+}
+
+/* MAIN MENU STYLES */
+h1 {
+    color: #00ff00;
+    font-size: 24px;
+    text-align: center;
     margin-bottom: 30px;
     line-height: 1.4;
 }
 
-/* ========== PLAYER INPUT ========== */
 #playerInput {
     margin-bottom: 30px;
+    text-align: center;
 }
 
 #playerInput label {
     display: block;
-    color: #ccc;
-    font-size: 16px;
     margin-bottom: 10px;
+    font-size: 18px;
+    color: #ffffff;
 }
 
 #playerNameInput {
-    width: 280px;
-    padding: 12px 16px;
+    padding: 10px;
     font-size: 16px;
-    border: 2px solid #444;
-    border-radius: 6px;
-    background: #333;
-    color: #fff;
+    width: 300px;
+    border: 2px solid #ffffff;
+    background-color: #333333;
+    color: #ffffff;
     text-align: center;
-    margin-bottom: 15px;
-    outline: none;
-    
-    /* Optimize for text input */
-    will-change: border-color;
-    transition: border-color 0.2s ease;
+    border-radius: 4px;
 }
 
 #playerNameInput:focus {
-    border-color: #0066cc;
-    box-shadow: 0 0 8px rgba(0, 102, 204, 0.3);
+    outline: 2px solid #00aaff;
+    outline-offset: 2px;
 }
 
-#playerNameInput::placeholder {
-    color: #888;
-}
-
-/* ========== KEYBOARD HINTS ========== */
-.keyboard-hint {
-    color: #ccc;
-    font-size: 14px;
-    text-align: center;
-    margin-top: 10px;
-    font-style: italic;
-}
-
-.keyboard-hint strong {
-    color: #ffaa00;
-    font-weight: bold;
-    background: rgba(255, 170, 0, 0.1);
-    padding: 2px 6px;
-    border-radius: 3px;
-    border: 1px solid rgba(255, 170, 0, 0.3);
-}
-
-/* ========== GAME CONTROLS SECTION ========== */
-#gameControls {
-    margin-top: 30px;
-    background: #333;
-    padding: 20px;
-    border-radius: 8px;
-    border: 1px solid #444;
-}
-
-#gameControls h3 {
-    color: #fff;
-    margin-bottom: 15px;
-    text-align: center;
-}
-
-.controls-grid {
-    display: grid;
-    gap: 12px;
-}
-
-.control-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px;
-    background: #444;
-    border-radius: 6px;
-    border-left: 4px solid #ffaa00;
-}
-
-.control-item .key {
-    background: #555;
-    color: #ffaa00;
-    padding: 4px 12px;
-    border-radius: 4px;
-    font-weight: bold;
-    font-family: monospace;
-    min-width: 80px;
-    text-align: center;
-}
-
-.control-item .action {
-    color: #ccc;
-    flex: 1;
-    margin-left: 15px;
-}
-
-/* ========== TOP 5 HIGHSCORES ========== */
 #highscoresSection {
-    margin-top: 20px;
+    margin-bottom: 30px;
+    text-align: center;
 }
 
 #highscoresSection h3 {
-    color: #ccc;
+    color: #ffaa00;
     margin-bottom: 15px;
-    font-size: 16px;
-}
-
-.loading-scores {
-    padding: 15px;
-    text-align: center;
-    color: #888;
-    background: #333;
-    border-radius: 4px;
 }
 
 .top-scores {
-    background: #333;
-    border-radius: 4px;
-    padding: 10px;
+    min-height: 120px;
 }
 
 .score-entry {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 8px 10px;
-    border-bottom: 1px solid #444;
+    padding: 5px 20px;
+    margin: 2px 0;
+    background-color: #333333;
+    width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+    border-radius: 4px;
 }
 
-.score-entry:last-child {
-    border-bottom: none;
-}
-
-.score-entry.top-three {
-    background: #444;
-}
-
-.score-entry .rank {
-    min-width: 40px;
-    text-align: left;
-}
-
-.score-entry .name {
-    flex: 1;
-    text-align: left;
-    padding-left: 10px;
-}
-
-.score-entry .score {
-    min-width: 80px;
-    text-align: right;
-    font-weight: bold;
-    color: #ffff00;
-}
-
-.score-entry .time {
-    min-width: 50px;
-    text-align: right;
-    color: #ccc;
-    font-size: 12px;
-}
-
-.no-scores, .error-message {
+.no-scores, .loading-scores, .error-message {
+    color: #aaaaaa;
+    font-style: italic;
     padding: 20px;
+}
+
+#gameControls {
     text-align: center;
-    color: #888;
 }
 
-/* ========== GAME CONTAINER - MAXIMUM PERFORMANCE ========== */
-#gameContainer {
-    position: relative;
-    width: 1200px;
-    height: 800px;
-    background: #111;
-    border: 2px solid #333;
-    border-radius: 4px;
-    overflow: hidden;
-    
-    /* CRITICAL: Maximum GPU acceleration */
-    transform: translateZ(0);
-    will-change: transform;
-    backface-visibility: hidden;
-    perspective: 1000px;
-}
-
-/* ========== HUD - OPTIMIZED FOR FREQUENT UPDATES ========== */
-#hud {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50px;
-    background: #222;
-    border-bottom: 1px solid #333;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 20px;
-    font-size: 16px;
-    font-weight: bold;
-    z-index: 10;
-    
-    /* Optimize for frequent text changes */
-    transform: translateZ(0);
-    will-change: contents;
-}
-
-#score { 
-    color: #ffff00;
-    /* Optimize for frequent updates */
-    will-change: contents;
-}
-
-#lives { 
-    color: #00ff00;
-    will-change: contents;
-}
-
-#level { 
+#gameControls h3 {
     color: #00aaff;
-    will-change: contents;
-}
-
-#gameTime { 
-    color: #fff;
-    will-change: contents;
-}
-
-/* ========== GAME AREA - MAXIMUM PERFORMANCE CONTAINER ========== */
-#gameArea {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background: #000;
-    
-    /* Create stacking context for game elements */
-    transform: translateZ(0);
-    will-change: transform;
-}
-
-/* ========== BALL - ULTRA-OPTIMIZED FOR 60 FPS MOVEMENT ========== */
-#ball {
-    position: absolute;
-    width: 16px;
-    height: 16px;
-    background: #00aaff;
-    border-radius: 50%;
-    z-index: 5;
-    
-    /* CRITICAL: Maximum performance for constant movement */
-    transform: translateZ(0);
-    will-change: transform;
-    backface-visibility: hidden;
-    
-    /* Optimize rendering */
-    image-rendering: optimizeSpeed;
-    image-rendering: -moz-crisp-edges;
-    image-rendering: -webkit-optimize-contrast;
-    
-    /* Force GPU layer */
-    transform-style: preserve-3d;
-}
-
-/* ========== PADDLE - OPTIMIZED FOR FREQUENT MOVEMENT ========== */
-#paddle {
-    position: absolute;
-    width: 120px;
-    height: 20px;
-    background: #00aa00;
-    border-radius: 4px;
-    z-index: 5;
-    
-    /* CRITICAL: Optimize for horizontal movement */
-    transform: translateZ(0);
-    will-change: transform;
-    backface-visibility: hidden;
-    
-    /* Optimize rendering */
-    image-rendering: optimizeSpeed;
-    image-rendering: -moz-crisp-edges;
-    
-    /* Force GPU layer */
-    transform-style: preserve-3d;
-}
-
-/* ========== TILES/BRICKS - OPTIMIZED CONTAINER ========== */
-#bricksContainer {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    z-index: 3;
-    
-    /* Container optimization */
-    transform: translateZ(0);
-    contain: layout style paint;
-}
-
-/* ========== INDIVIDUAL TILES - PERFORMANCE FOCUSED ========== */
-.tile {
-    position: absolute;
-    border: 1px solid #333;
-    border-radius: 2px;
-    
-    /* GPU acceleration for tiles */
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    
-    /* Optimize for destruction animations */
-    will-change: opacity;
-    transition: opacity 0.15s ease-out;
-}
-
-/* Tile type colors - simplified for performance */
-.tile-weak { background: #87CEEB; }
-.tile-normal { background: #FF8C00; }
-.tile-strong { background: #DC143C; }
-
-/* Damage states - simplified */
-.tile-damaged-1 { opacity: 0.7; }
-.tile-damaged-2 { opacity: 0.5; }
-
-/* ========== GAME MESSAGES - OPTIMIZED MODALS ========== */
-#gameMessages > div {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: #222;
-    color: #fff;
-    padding: 20px 30px;
-    border-radius: 8px;
-    border: 1px solid #444;
-    text-align: center;
-    z-index: 100;
-    
-    /* Modal optimization */
-    transform-origin: center center;
-    will-change: transform, opacity;
-    backface-visibility: hidden;
-}
-
-#gameMessages h2 {
-    color: #fff;
     margin-bottom: 15px;
 }
 
-/* ========== LEVEL COMPLETE - OPTIMIZED ANIMATION ========== */
-#levelComplete {
-    background: linear-gradient(135deg, #1a4d3a, #2d7a2d);
-    border: 3px solid #4CAF50;
-    box-shadow: 0 10px 40px rgba(76, 175, 80, 0.3);
+.controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    max-width: 400px;
+    margin: 0 auto;
 }
 
-#levelComplete h2 {
-    color: #4CAF50;
-    font-size: 28px;
-}
-
-#levelComplete .keyboard-hint {
-    margin-top: 20px;
-    font-size: 16px;
-    animation: pulse 2s infinite;
-}
-
-/* Optimized pulse animation */
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.6; }
-}
-
-/* ========== GAME OVER - PERFORMANCE OPTIMIZED ========== */
-#gameOver {
-    min-width: 320px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8);
-}
-
-#gameOver h2 {
-    color: #ff4444;
-    font-size: 28px;
-}
-
-#finalScore {
-    color: #ffff00;
-    font-weight: bold;
-    font-size: 24px;
-}
-
-/* ========== GAME OVER OPTIONS - HIGH PERFORMANCE NAVIGATION ========== */
-.game-over-options {
-    margin: 20px 0;
+.control-item {
     display: flex;
     flex-direction: column;
-    gap: 10px;
     align-items: center;
+    gap: 5px;
 }
 
-.game-over-option {
-    padding: 12px 24px;
-    background: #444;
-    border: 2px solid #666;
-    border-radius: 8px;
-    color: #fff;
-    font-size: 16px;
-    font-weight: bold;
-    min-width: 200px;
-    text-align: center;
-    
-    /* Optimize for selection changes */
-    transition: all 0.3s ease;
-    will-change: transform, background, border-color;
-    transform: translateZ(0);
-}
-
-.game-over-option.selected {
-    background: linear-gradient(135deg, #ffaa00, #ff8800);
-    border: 3px solid #ffaa00;
-    transform: scale(1.05) translateZ(0);
-    box-shadow: 0 0 20px rgba(255, 170, 0, 0.6);
-    color: #000;
-}
-
-/* ========== PAUSE MENU - ULTRA-HIGH VISIBILITY NAVIGATION ========== */
-.pause-options {
-    margin: 25px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: center;
-}
-
-.pause-option {
-    padding: 15px 30px;
-    background: #333;
-    border: 3px solid #555;
-    border-radius: 10px;
-    color: #aaa;
-    font-size: 18px;
-    font-weight: bold;
-    min-width: 220px;
-    text-align: center;
-    position: relative;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    
-    /* Optimize for selection animation */
-    transition: all 0.2s ease;
-    will-change: transform, background, border-color;
-    transform: translateZ(0);
-}
-
-/* SELECTED STATE - Maximum visibility */
-.pause-option.selected {
-    background: linear-gradient(135deg, #ffaa00, #ff8800);
-    border: 4px solid #ffaa00;
-    color: #000;
-    font-weight: 900;
-    transform: scale(1.1) translateZ(0);
-    box-shadow: 
-        0 0 25px rgba(255, 170, 0, 0.8),
-        0 0 50px rgba(255, 170, 0, 0.4);
-    animation: selectedPulse 1.5s ease-in-out infinite alternate;
-}
-
-/* Optimized pulsing animation */
-@keyframes selectedPulse {
-    0% { 
-        box-shadow: 
-            0 0 25px rgba(255, 170, 0, 0.8),
-            0 0 50px rgba(255, 170, 0, 0.4);
-    }
-    100% { 
-        box-shadow: 
-            0 0 35px rgba(255, 170, 0, 1),
-            0 0 70px rgba(255, 170, 0, 0.6);
-    }
-}
-
-.pause-option:not(.selected) {
-    background: #2a2a2a;
-    border: 2px solid #444;
-    color: #888;
-    transform: scale(0.95) translateZ(0);
-}
-
-/* Selection arrows - optimized */
-.pause-option.selected::before {
-    content: "▶ ";
-    position: absolute;
-    left: 10px;
-    color: #000;
-    font-size: 20px;
-    animation: arrowBounce 1s ease-in-out infinite alternate;
-}
-
-.pause-option.selected::after {
-    content: " ◀";
-    position: absolute;
-    right: 10px;
-    color: #000;
-    font-size: 20px;
-    animation: arrowBounce 1s ease-in-out infinite alternate;
-}
-
-@keyframes arrowBounce {
-    0% { transform: translateX(0px); }
-    100% { transform: translateX(3px); }
-}
-
-/* ========== FPS COUNTER - PERFORMANCE MONITORING ========== */
-#fps {
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    background: rgba(0, 0, 0, 0.8);
-    color: #0f0;
-    padding: 5px 10px;
+.key {
+    background-color: #ffffff;
+    color: #000000;
+    padding: 8px 12px;
     border-radius: 4px;
+    font-weight: bold;
+    min-width: 60px;
+    text-align: center;
+}
+
+.action {
     font-size: 12px;
-    font-family: monospace;
-    z-index: 1000;
-    
-    /* Optimize for frequent updates */
-    will-change: contents;
-    transform: translateZ(0);
+    color: #cccccc;
+    text-align: center;
 }
 
-/* ========== RESPONSIVE DESIGN - GPU OPTIMIZED ========== */
-@media (max-width: 1300px) {
-    #gameContainer {
-        transform: scale(0.8) translateZ(0);
-        transform-origin: center center;
-    }
-}
-
-@media (max-width: 1000px) {
-    #gameContainer {
-        transform: scale(0.6) translateZ(0);
-        transform-origin: center center;
-    }
-    
-    #playerSection {
-        min-width: 300px;
-        padding: 20px;
-    }
-    
-    .control-item .key {
-        min-width: 60px;
-        padding: 3px 8px;
-        font-size: 12px;
-    }
-    
-    .control-item .action {
-        font-size: 14px;
-        margin-left: 10px;
-    }
-    
-    .game-over-option {
-        min-width: 180px;
-        padding: 10px 20px;
-        font-size: 14px;
-    }
-}
-
-@media (max-width: 480px) {
-    #levelComplete,
-    #gameOver {
-        min-width: 280px;
-        padding: 20px 25px;
-    }
-    
-    .game-over-options {
-        flex-direction: column;
-        gap: 10px;
-    }
-}
-
-/* ========== PERFORMANCE OPTIMIZATION UTILITIES ========== */
-
-/* Force hardware acceleration for key elements */
-.gpu-accelerated {
-    transform: translateZ(0);
-    will-change: transform;
-    backface-visibility: hidden;
-}
-
-/* Contain layout changes to specific areas */
-.performance-container {
-    contain: layout style paint;
-}
-
-/* Optimize text rendering */
-.optimized-text {
-    text-rendering: optimizeSpeed;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-/* Prevent unnecessary repaints */
-.static-content {
-    will-change: auto;
-    contain: strict;
-}
+/* UTILITY CLASSES */
+.hidden { display: none !important; }
+.visible { display: block !important; }
