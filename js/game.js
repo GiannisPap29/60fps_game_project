@@ -109,6 +109,75 @@ const domUpdater = {
     }
 };
 
+// Spatial grid for optimized collision detection
+const spatialGrid = {
+    cellSize: 100,
+    cols: Math.ceil(GAME_WIDTH / 100),
+    rows: Math.ceil(GAME_HEIGHT / 100),
+    grid: [],
+    queryResult: [],
+    
+    init() {
+        const totalCells = this.cols * this.rows;
+        this.grid = new Array(totalCells);
+        for (let i = 0; i < totalCells; i++) {
+            this.grid[i] = [];
+        }
+    },
+    
+    clear() {
+        for (let i = 0; i < this.grid.length; i++) {
+            this.grid[i].length = 0;
+        }
+    },
+    
+    getIndex(col, row) {
+        return row * this.cols + col;
+    },
+    
+    insert(brick) {
+        const minCol = Math.max(0, Math.floor(brick.x / this.cellSize));
+        const maxCol = Math.min(this.cols - 1, Math.floor((brick.x + brick.width) / this.cellSize));
+        const minRow = Math.max(0, Math.floor(brick.y / this.cellSize));
+        const maxRow = Math.min(this.rows - 1, Math.floor((brick.y + brick.height) / this.cellSize));
+        
+        for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+                const index = this.getIndex(col, row);
+                this.grid[index].push(brick);
+            }
+        }
+    },
+    
+    queryCircle(x, y, radius) {
+        this.queryResult.length = 0;
+        
+        const minCol = Math.max(0, Math.floor((x - radius) / this.cellSize));
+        const maxCol = Math.min(this.cols - 1, Math.floor((x + radius) / this.cellSize));
+        const minRow = Math.max(0, Math.floor((y - radius) / this.cellSize));
+        const maxRow = Math.min(this.rows - 1, Math.floor((y + radius) / this.cellSize));
+        
+        const seen = new Set();
+        
+        for (let row = minRow; row <= maxRow; row++) {
+            for (let col = minCol; col <= maxCol; col++) {
+                const index = this.getIndex(col, row);
+                const cell = this.grid[index];
+                
+                for (let i = 0; i < cell.length; i++) {
+                    const brick = cell[i];
+                    if (!seen.has(brick) && !brick.destroyed) {
+                        seen.add(brick);
+                        this.queryResult.push(brick);
+                    }
+                }
+            }
+        }
+        
+        return this.queryResult;
+    }
+};
+
 // Brick pool for managing inactive bricks
 const brickPool = {
     destroyed: [],  // Indices of destroyed bricks for quick removal
@@ -163,6 +232,9 @@ function init() {
     }
     
     console.log('All DOM elements cached successfully');
+    
+    // Initialize spatial grid
+    spatialGrid.init();
     
     // Setup input listeners
     setupInput();
@@ -384,12 +456,11 @@ function checkCollisions() {
         game.ball.vy = -Math.abs(Math.cos(angle) * game.ball.speed);
     }
     
-    // Optimized collision detection with CSS class destruction
-    for (let i = game.activeBricksList.length - 1; i >= 0; i--) {
-        const brick = game.activeBricksList[i];
-        
-        // Skip already destroyed bricks
-        if (brick.destroyed) continue;
+    // Spatial grid optimized collision detection
+    const nearbyBricks = spatialGrid.queryCircle(game.ball.x, game.ball.y, game.ball.radius);
+    
+    for (let i = 0; i < nearbyBricks.length; i++) {
+        const brick = nearbyBricks[i];
         
         if (game.ball.x + game.ball.radius >= brick.x &&
             game.ball.x - game.ball.radius <= brick.x + brick.width &&
@@ -405,11 +476,14 @@ function checkCollisions() {
             // Use CSS class for visual feedback instead of direct style manipulation
             brick.element.classList.add('destroying');
             
-            // Fast removal: swap with last element and pop
-            if (i < game.activeBricksList.length - 1) {
-                game.activeBricksList[i] = game.activeBricksList[game.activeBricksList.length - 1];
+            // Remove from active bricks list
+            const activeIndex = game.activeBricksList.indexOf(brick);
+            if (activeIndex > -1) {
+                if (activeIndex < game.activeBricksList.length - 1) {
+                    game.activeBricksList[activeIndex] = game.activeBricksList[game.activeBricksList.length - 1];
+                }
+                game.activeBricksList.pop();
             }
-            game.activeBricksList.pop();
             
             // Queue DOM removal for next frame
             brickPool.destroyed.push(brick);
@@ -523,10 +597,11 @@ function startGame() {
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
     
-    // Reset brick pool
+    // Reset brick pool and spatial grid
     brickPool.destroyed.length = 0;
     brickPool.needsCleanup = false;
     game.activeBricksList = [];  // Reset active bricks list
+    spatialGrid.clear();  // Clear spatial grid
     
     // Load level with proper brick assignment
     const levelResult = loadLevel(1);
@@ -535,7 +610,14 @@ function startGame() {
     if (levelResult) {
         game.bricks = levelResult.bricks;
         game.activeBricks = levelResult.activeBricks;
+        
+        // Populate spatial grid with bricks
+        for (let i = 0; i < game.bricks.length; i++) {
+            spatialGrid.insert(game.bricks[i]);
+        }
+        
         console.log('Active bricks:', game.activeBricks);
+        console.log('Spatial grid populated');
     } else {
         console.error('Failed to load level 1');
         return;
@@ -573,7 +655,21 @@ function nextLevel() {
         return;
     }
     
-    loadLevel(game.level);
+    // Clear spatial grid before loading new level
+    spatialGrid.clear();
+    game.activeBricksList = [];
+    
+    const levelResult = loadLevel(game.level);
+    if (levelResult) {
+        game.bricks = levelResult.bricks;
+        game.activeBricks = levelResult.activeBricks;
+        
+        // Populate spatial grid with new level bricks
+        for (let i = 0; i < game.bricks.length; i++) {
+            spatialGrid.insert(game.bricks[i]);
+        }
+    }
+    
     resetBall();
     game.state = STATES.PLAYING;
 }
