@@ -1,5 +1,5 @@
-/* GAME.CSS - Restructured for Proper Layout */
-/* Clean positioning with proper containment */
+/* OPTIMIZED GAME.CSS - 60fps Performance Focus */
+/* Remove unnecessary complexity, keep only GPU acceleration essentials */
 
 * {
     box-sizing: border-box;
@@ -67,6 +67,8 @@ body {
     font-weight: bold;
     gap: 15px;
     z-index: 5;
+    /* Isolate HUD from game rendering */
+    contain: layout style paint;
 }
 
 #hud > div {
@@ -79,7 +81,7 @@ body {
 #lives { color: #ff4444; }
 #level { color: #00ff00; }
 #gameTime { color: #00aaff; }
-
+#fps { color: #cccccc; }
 
 /* GAME AREA - RIGHT SIDE */
 #gameArea {
@@ -91,9 +93,13 @@ body {
     background-color: #111111;
     overflow: hidden;
     z-index: 10;
+    /* Critical for preventing layout thrashing */
+    contain: layout style paint;
+    /* Create GPU layer for better performance */
+    transform: translateZ(0);
 }
 
-/* BALL */
+/* BALL - Optimized for 60fps transforms */
 #ball {
     position: absolute;
     width: 16px;
@@ -101,13 +107,16 @@ body {
     background-color: #ffffff;
     border: 2px solid #00aaff;
     border-radius: 50%;
-    will-change: transform;
     z-index: 20;
+    /* GPU acceleration essentials */
+    will-change: transform;
     backface-visibility: hidden;
-    transform: translate3d(0, 0, 0); 
+    transform: translate3d(0, 0, 0);
+    /* Isolate from other elements */
+    contain: layout paint;
 }
 
-/* PADDLE */
+/* PADDLE - Optimized for 60fps transforms */
 #paddle {
     position: absolute;
     width: 120px;
@@ -115,12 +124,16 @@ body {
     background-color: #00aaff;
     border: 1px solid #ffffff;
     border-radius: 4px;
-    will-change: transform;
     z-index: 19;
+    /* GPU acceleration essentials */
+    will-change: transform;
     backface-visibility: hidden;
     transform: translate3d(0, 0, 0);
+    /* Isolate from other elements */
+    contain: layout paint;
 }
 
+/* BRICKS CONTAINER */
 #bricksContainer {
     position: absolute;
     top: 0;
@@ -128,24 +141,25 @@ body {
     width: 100%;
     height: 100%;
     z-index: 15;
+    /* Optimize brick rendering */
+    contain: layout style paint;
+    transform: translateZ(0);
 }
 
-.brick.destroying {
-    opacity: 0;
-    transition: opacity 100ms ease-out;
-    pointer-events: none; /* Prevent any interaction during destruction */
-}
-
-.brick.destroyed {
-    opacity: 0;
-    display: none; /* Immediately hide instead of gradual fade */
-}
-
+/* BRICK - Simplified for performance */
 .brick {
     position: absolute;
-    will-change: opacity;
     opacity: 1;
-    transition: none; /* Remove transition during gameplay */
+    /* NO transitions during gameplay - they cause frame drops */
+    transition: none;
+    /* Isolate each brick */
+    contain: layout paint;
+    backface-visibility: hidden;
+}
+
+/* Remove complex destruction animations - immediate removal is faster */
+.brick.destroyed {
+    display: none;
 }
 
 /* GAME MESSAGES - OVERLAY */
@@ -160,7 +174,6 @@ body {
     justify-content: center;
     pointer-events: none;
     z-index: 30;
-    background-color: rgba(0, 0, 0, 0.1); /* Subtle background to see overlay area */
 }
 
 #levelComplete, #gameOver, #pauseMenu {

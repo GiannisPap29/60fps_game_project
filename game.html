@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#2B1810">
     <meta name="format-detection" content="telephone=no">
-    <title>Arkanoid - Retro Brick Breaker</title>
+    <title>Arkanoid - 60fps Optimized</title>
 
-    <!-- CSS Files -->
+    <!-- CSS File -->
     <link rel="stylesheet" href="styles/game.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div id="playerSection">
         <h1>Arkanoid: "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
              Break through the barriers to escape each sector. <br> 
-             Good luck – the galaxy is counting on you!"
+             Good luck — the galaxy is counting on you!"
         </h1>
 
         <!-- Player Name Input - KEYBOARD ONLY -->
@@ -55,7 +55,7 @@
 
     <!-- Game Container -->
     <div id="gameContainer" style="display: none;">
-        <!-- HUD - Score, Lives, Level, Time (MOVED INSIDE GAME CONTAINER) -->
+        <!-- HUD - Score, Lives, Level, Time -->
         <div id="hud">
             <div id="playername">Player : </div>
             <div id="score">Score : 0</div>
@@ -63,10 +63,9 @@
             <div id="level">Level : 1</div>
             <div id="gameTime">Time : 00:00</div>
             <div id="fps">FPS: 60</div>  
-
         </div>
 
-        <!-- Game Area -->
+        <!-- Game Area - Optimized for 60fps -->
         <div id="gameArea" data-gpu-accelerated>
             <!-- Ball -->
             <div id="ball"></div>
