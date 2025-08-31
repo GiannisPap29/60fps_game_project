@@ -44,7 +44,10 @@ const game = {
     
     // Bricks array - simple linear storage
     bricks: [],
-    activeBricks: 0
+    activeBricks: 0,
+    
+    // Menu navigation
+    selectedOption: 0
 };
 
 // HUD cache - only cache what changes frequently
@@ -118,9 +121,16 @@ function setupInput() {
         e.preventDefault();
         keys[e.code] = true;
         
+        // Handle discrete key events (only once per press)
         if (!keys[e.code + '_pressed']) {
             keys[e.code + '_pressed'] = true;
-            if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') {
+            
+            // In menu states, handle ALL keys as discrete events
+            if (game.state === STATES.PAUSED || game.state === STATES.GAME_OVER) {
+                handleGameInput(e.code);
+            }
+            // In playing state, only handle non-movement keys as discrete events
+            else if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') {
                 handleGameInput(e.code);
             }
         }
@@ -136,6 +146,8 @@ function setupInput() {
 }
 
 function handleGameInput(keyCode) {
+    console.log('handleGameInput called:', keyCode, 'State:', game.state, 'Selected:', game.selectedOption);
+    
     switch (game.state) {
         case STATES.MENU:
             if (keyCode === 'Space' || keyCode === 'Enter') {
@@ -154,8 +166,12 @@ function handleGameInput(keyCode) {
             break;
             
         case STATES.PAUSED:
-            if (keyCode === 'Space' || keyCode === 'Enter') {
-                resumeGame();
+            if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
+                console.log('Navigating pause menu:', keyCode);
+                navigatePauseMenu(keyCode);
+            } else if (keyCode === 'Space' || keyCode === 'Enter') {
+                console.log('Selecting pause option:', game.selectedOption);
+                selectPauseOption();
             }
             break;
             
@@ -166,8 +182,12 @@ function handleGameInput(keyCode) {
             break;
             
         case STATES.GAME_OVER:
-            if (keyCode === 'Space' || keyCode === 'Enter') {
-                showMainMenu();
+            if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
+                console.log('Navigating game over menu:', keyCode);
+                navigateGameOverMenu(keyCode);
+            } else if (keyCode === 'Space' || keyCode === 'Enter') {
+                console.log('Selecting game over option:', game.selectedOption);
+                selectGameOverOption();
             }
             break;
     }
@@ -410,12 +430,94 @@ function startGame() {
 
 function pauseGame() {
     game.state = STATES.PAUSED;
+    game.selectedOption = 0; // Reset to first option (Resume)
+    updatePauseMenuSelection();
     elements.pauseMenu.style.display = 'block';
 }
 
 function resumeGame() {
     game.state = STATES.PLAYING;
     elements.pauseMenu.style.display = 'none';
+}
+
+// Navigate pause menu options
+function navigatePauseMenu(direction) {
+    const options = ['resumeBtn', 'pauseQuitBtn'];
+    
+    if (direction === 'ArrowLeft') {
+        game.selectedOption = Math.max(0, game.selectedOption - 1);
+    } else if (direction === 'ArrowRight') {
+        game.selectedOption = Math.min(options.length - 1, game.selectedOption + 1);
+    }
+    
+    updatePauseMenuSelection();
+}
+
+// Update visual selection for pause menu
+function updatePauseMenuSelection() {
+    const resumeBtn = document.getElementById('resumeBtn');
+    const pauseQuitBtn = document.getElementById('pauseQuitBtn');
+    
+    // Clear all selections
+    resumeBtn.classList.remove('selected');
+    pauseQuitBtn.classList.remove('selected');
+    
+    // Apply selection
+    if (game.selectedOption === 0) {
+        resumeBtn.classList.add('selected');
+    } else {
+        pauseQuitBtn.classList.add('selected');
+    }
+}
+
+// Execute selected pause menu option
+function selectPauseOption() {
+    if (game.selectedOption === 0) {
+        resumeGame();
+    } else {
+        showMainMenu();
+    }
+}
+
+// Navigate game over menu options
+function navigateGameOverMenu(direction) {
+    const options = ['playAgainBtn', 'quitToMenuBtn'];
+    
+    if (direction === 'ArrowLeft') {
+        game.selectedOption = Math.max(0, game.selectedOption - 1);
+    } else if (direction === 'ArrowRight') {
+        game.selectedOption = Math.min(options.length - 1, game.selectedOption + 1);
+    }
+    
+    updateGameOverMenuSelection();
+}
+
+// Update visual selection for game over menu
+function updateGameOverMenuSelection() {
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const quitToMenuBtn = document.getElementById('quitToMenuBtn');
+    
+    // Clear all selections
+    playAgainBtn.classList.remove('selected');
+    quitToMenuBtn.classList.remove('selected');
+    
+    // Apply selection
+    if (game.selectedOption === 0) {
+        playAgainBtn.classList.add('selected');
+    } else {
+        quitToMenuBtn.classList.add('selected');
+    }
+}
+
+// Execute selected game over menu option
+function selectGameOverOption() {
+    if (game.selectedOption === 0) {
+        // Play Again
+        startGame();
+    } else {
+        // Quit to Menu
+        showMainMenu();
+    }
 }
 
 function levelComplete() {
@@ -463,6 +565,7 @@ function resetBall() {
 
 function gameOver() {
     game.state = STATES.GAME_OVER;
+    game.selectedOption = 0; // Reset to first option (Play Again)
     gameRunning = false;
     
     if (animationId) {
@@ -474,6 +577,7 @@ function gameOver() {
     
     elements.gameOver.style.display = 'block';
     document.getElementById('finalScore').textContent = game.score;
+    updateGameOverMenuSelection(); // Update visual selection
 }
 
 function showMainMenu() {

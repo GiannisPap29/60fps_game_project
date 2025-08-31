@@ -200,15 +200,19 @@ body {
     padding: 10px 20px;
     margin: 5px;
     background-color: #333333;
-    border: 1px solid #666666;
+    border: 2px solid #666666;
     color: #ffffff;
     cursor: pointer;
     border-radius: 4px;
+    transition: all 0.2s ease;
 }
 
 .game-over-option.selected, .pause-option.selected {
-    background-color: #666666;
+    background-color: #00aaff;
     border-color: #ffffff;
+    color: #000000;
+    transform: scale(1.05);
+    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
 }
 
 .keyboard-hint {
