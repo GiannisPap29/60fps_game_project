@@ -1,6 +1,6 @@
 /**
- * OPTIMIZED LEVELS.JS - Simple Level Data for 60fps Arkanoid
- * Simplified brick creation without complex systems
+ * OPTIMIZED LEVELS.JS - Simple Level Data with Story Support
+ * Simplified for 60fps Arkanoid
  */
 
 // Brick constants
@@ -15,64 +15,112 @@ const BRICK_START_Y = 50;
 const TILES = {
     EMPTY: 0,
     WEAK: 1,     // Light blue, 1 hit, 10 points
-    NORMAL: 2,   // Orange, 1 hit, 25 points  
-    STRONG: 3    // Red, 2 hits, 50 points
+    NORMAL: 2    // Orange, 1 hit, 10 points  
 };
 
 // Tile configurations
 const TILE_CONFIG = {
     [TILES.WEAK]: { color: '#87CEEB', health: 1, points: 10 },
-    [TILES.NORMAL]: { color: '#FF8C00', health: 1, points: 25 },
-    [TILES.STRONG]: { color: '#DC143C', health: 2, points: 50 }
+    [TILES.NORMAL]: { color: '#FF8C00', health: 1, points: 10 }
 };
 
-// Level data - simple 2D arrays
+// Enhanced level data with story and tilemap grids
 const LEVELS = {
-    1: [
-        [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
-        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    ],
+    1: {
+        story: {
+            title: "Sector 1: The Outer Rim",
+            text: `Captain, we've detected the first barrier field ahead. These energy blocks are weakly shielded - your plasma cannon should break through easily.
+
+Mission Objective: Clear the basic energy barriers blocking our path. This is a simple warm-up before we encounter heavier defenses.
+
+Good luck, pilot. The ship's survival depends on you.`
+        },
+        grid: [
+            [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ]
+    },
     
-    2: [
-        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
-        [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
-        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    ],
+    2: {
+        story: {
+            title: "Sector 2: The Defense Grid",
+            text: `Well done on the outer barriers, Captain. Now we're facing a more organized defense pattern.
+
+Intelligence reports show reinforced energy blocks mixed with standard barriers. The orange blocks have enhanced shielding but remain vulnerable to direct hits.
+
+Stay sharp - the enemy is learning our tactics.`
+        },
+        grid: [
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+            [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0],
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ]
+    },
     
-    3: [
-        [0, 0, 0, 0, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0],
-        [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
-        [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-    ],
+    3: {
+        story: {
+            title: "Sector 3: Heavy Fortifications",
+            text: `Captain, we're approaching the enemy's heavy fortifications. Sensors detect red-class barrier blocks with double-layer shielding.
+
+Warning: These crimson barriers require two direct hits to breach. Conserve your ammunition and maintain precise targeting.
+
+The enemy is getting desperate. Push through!`
+        },
+        grid: [
+            [0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+            [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+            [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        ]
+    },
     
-    4: [
-        [0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 2, 3, 3, 2, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 1, 2, 3, 3, 2, 1, 0, 0, 0, 0, 0],
-        [0, 0, 1, 1, 2, 3, 3, 2, 1, 1, 0, 0, 0, 0],
-        [0, 1, 1, 1, 2, 3, 3, 2, 1, 1, 1, 0, 0, 0]
-    ],
+    4: {
+        story: {
+            title: "Sector 4: The Core Approach",
+            text: `Excellent work, Captain! We're now approaching the enemy's core defense systems. This formation shows tactical sophistication.
+
+The pyramid structure ahead contains their most advanced barrier technology. Expect mixed resistance levels and concentrated firepower positions.
+
+We're almost through to their command center. Stay focused!`
+        },
+        grid: [
+            [0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 1, 2, 2, 1, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0],
+            [0, 0, 1, 1, 1, 2, 2, 1, 1, 1, 0, 0, 0, 0],
+            [0, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 0, 0, 0]
+        ]
+    },
     
-    5: [
-        [3, 0, 3, 0, 3, 0, 3, 0, 3, 0, 3, 0, 3, 0],
-        [0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2],
-        [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0],
-        [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
-        [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
-    ]
+    5: {
+        story: {
+            title: "Sector 5: Final Barrier Matrix",
+            text: `This is it, Captain! The final barrier matrix protecting their command center. 
+
+The enemy has deployed their most complex defense pattern - a checkerboard formation designed to confuse targeting systems. Every shot must count.
+
+Break through this final defense and we can escape the Cosmic Brickfield. The entire galaxy believes in you!`
+        },
+        grid: [
+            [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0],
+            [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+            [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+            [0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2],
+            [2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0]
+        ]
+    }
 };
 
 /**
- * Simple level loading - no complex systems
+ * Enhanced level loading with story support and tilemap rendering
  * @param {number} levelNumber - Level number (1-5)
- * @returns {object} - Level information
+ * @returns {object} - Level information with story data
  */
 function loadLevel(levelNumber) {
     const levelData = LEVELS[levelNumber];
@@ -88,16 +136,16 @@ function loadLevel(levelNumber) {
     const bricks = [];
     let activeBricks = 0;
     
-    // Create bricks from level data - simple approach
-    for (let row = 0; row < levelData.length; row++) {
-        for (let col = 0; col < levelData[row].length; col++) {
-            const tileType = levelData[row][col];
+    // Create tiles from level grid data
+    for (let row = 0; row < levelData.grid.length; row++) {
+        for (let col = 0; col < levelData.grid[row].length; col++) {
+            const tileType = levelData.grid[row][col];
             
             if (tileType !== TILES.EMPTY) {
-                const brick = createBrick(tileType, col, row);
-                if (brick) {
-                    bricks.push(brick);
-                    bricksContainer.appendChild(brick.element);
+                const tile = createTile(tileType, col, row);
+                if (tile) {
+                    bricks.push(tile);
+                    bricksContainer.appendChild(tile.element);
                     activeBricks++;
                 }
             }
@@ -108,6 +156,7 @@ function loadLevel(levelNumber) {
     
     return {
         number: levelNumber,
+        story: levelData.story,
         bricks: bricks,
         activeBricks: activeBricks
     };
@@ -115,19 +164,19 @@ function loadLevel(levelNumber) {
 
 /**
  * Create a single brick element - simplified for performance
- * @param {number} type - Brick type (1, 2, or 3)
+ * @param {number} type - Brick type (1 or 2)
  * @param {number} col - Grid column
  * @param {number} row - Grid row
  * @returns {object} - Brick object with element and properties
  */
-function createBrick(type, col, row) {
+function createTile(type, col, row) {
     const config = TILE_CONFIG[type];
     if (!config) return null;
     
     const x = BRICK_START_X + (col * BRICK_SPACING_X);
     const y = BRICK_START_Y + (row * BRICK_SPACING_Y);
     
-    const brick = {
+    const tile = {
         type: type,
         x: x,
         y: y,
@@ -153,15 +202,18 @@ function createBrick(type, col, row) {
     element.style.borderRadius = '4px';
     // NO transition - removed for 60fps performance
     
-    // Add visual effects only for strong bricks
-    if (type === TILES.STRONG) {
-        element.style.border = '2px solid rgba(255, 255, 255, 0.5)';
-        element.style.boxShadow = '0 0 10px rgba(220, 20, 60, 0.5)';
-    }
-    
-    brick.element = element;
-    
-    return brick;
+    tile.element = element;
+    return tile;
+}
+
+/**
+ * Get story data for a specific level
+ * @param {number} levelNumber - Level number
+ * @returns {object} - Story object {title, text}
+ */
+function getLevelStory(levelNumber) {
+    const levelData = LEVELS[levelNumber];
+    return levelData ? levelData.story : null;
 }
 
 /**
@@ -181,8 +233,19 @@ function getTotalLevels() {
     return Object.keys(LEVELS).length;
 }
 
-// Add to global scope for game.js to use
+/**
+ * Get tile configuration
+ * @param {number} tileType - Tile type
+ * @returns {object} - Tile configuration
+ */
+function getTileConfig(tileType) {
+    return TILE_CONFIG[tileType];
+}
+
+// Export functions to global scope for game.js
 window.loadLevel = loadLevel;
+window.getLevelStory = getLevelStory;
 window.hasLevel = hasLevel;
 window.getTotalLevels = getTotalLevels;
+window.getTileConfig = getTileConfig;
 window.TILES = TILES;

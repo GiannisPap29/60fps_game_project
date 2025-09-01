@@ -176,6 +176,44 @@ body {
     z-index: 30;
 }
 
+/* SCENARIO POPUP - NEW */
+#scenarioPopup {
+    background-color: rgba(0, 0, 0, 0.95);
+    border: 2px solid #00aaff;
+    padding: 40px;
+    text-align: center;
+    color: #ffffff;
+    display: none;
+    pointer-events: all;
+    border-radius: 8px;
+    min-width: 500px;
+    max-width: 700px;
+}
+
+#scenarioPopup h2 {
+    color: #00ff00;
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+#scenarioText {
+    margin-bottom: 25px;
+    line-height: 1.6;
+    font-size: 16px;
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+#scenarioText p {
+    margin-bottom: 15px;
+}
+
+.scenario-content {
+    width: 100%;
+}
+
+/* OTHER POPUPS */
 #levelComplete, #gameOver, #pauseMenu {
     background-color: rgba(0, 0, 0, 0.9);
     border: 2px solid #ffffff;

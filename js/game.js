@@ -6,6 +6,7 @@ const HUD_WIDTH = 200;
 // Game states
 const STATES = {
     MENU: 'menu',
+    SCENARIO: 'scenario',
     PLAYING: 'playing',
     PAUSED: 'paused',
     LEVEL_COMPLETE: 'levelComplete',
@@ -77,13 +78,12 @@ let fpsStartTime = 0;
 
 // Initialize game
 function init() {
-    console.log('Initializing Arkanoid...');
-    
     // Cache DOM elements once
     const elementIds = [
         'playerSection', 'gameContainer', 'playerNameInput', 'highscoresList',
         'playername', 'ball', 'paddle', 'bricksContainer', 'score', 'lives',
-        'level', 'gameTime', 'gameMessages', 'levelComplete', 'gameOver', 'pauseMenu'
+        'level', 'gameTime', 'gameMessages', 'scenarioPopup', 'scenarioTitle', 
+        'scenarioText', 'levelComplete', 'gameOver', 'pauseMenu'
     ];
     
     for (const id of elementIds) {
@@ -95,15 +95,12 @@ function init() {
         elements[id] = element;
     }
     
-    console.log('All DOM elements cached successfully');
-    
     // Setup input listeners
     setupInput();
     
     // Show main menu
     showMainMenu();
     
-    console.log('Game initialized');
     return true;
 }
 
@@ -146,12 +143,16 @@ function setupInput() {
 }
 
 function handleGameInput(keyCode) {
-    console.log('handleGameInput called:', keyCode, 'State:', game.state, 'Selected:', game.selectedOption);
-    
     switch (game.state) {
         case STATES.MENU:
             if (keyCode === 'Space' || keyCode === 'Enter') {
                 startGame();
+            }
+            break;
+            
+        case STATES.SCENARIO:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                hideScenario();
             }
             break;
             
@@ -167,10 +168,8 @@ function handleGameInput(keyCode) {
             
         case STATES.PAUSED:
             if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
-                console.log('Navigating pause menu:', keyCode);
                 navigatePauseMenu(keyCode);
             } else if (keyCode === 'Space' || keyCode === 'Enter') {
-                console.log('Selecting pause option:', game.selectedOption);
                 selectPauseOption();
             }
             break;
@@ -183,10 +182,8 @@ function handleGameInput(keyCode) {
             
         case STATES.GAME_OVER:
             if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
-                console.log('Navigating game over menu:', keyCode);
                 navigateGameOverMenu(keyCode);
             } else if (keyCode === 'Space' || keyCode === 'Enter') {
-                console.log('Selecting game over option:', game.selectedOption);
                 selectGameOverOption();
             }
             break;
@@ -404,7 +401,6 @@ function startGame() {
     }
     
     game.playerName = playerName;
-    game.state = STATES.PLAYING;
     game.score = 0;
     game.lives = 3;
     game.level = 1;
@@ -414,14 +410,51 @@ function startGame() {
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
     
+    showScenario(1);
+}
+
+function showScenario(levelNumber) {
+    const story = getLevelStory(levelNumber);
+    if (story) {
+        game.state = STATES.SCENARIO;
+        elements.scenarioTitle.textContent = story.title;
+        elements.scenarioText.innerHTML = `<p>${story.text.replace(/\n\n/g, '</p><p>')}</p>`;
+        elements.gameContainer.style.display = 'block';  // Show game container!
+        elements.scenarioPopup.style.display = 'block';
+    } else {
+        startLevel(levelNumber);
+    }
+}
+
+function hideScenario() {
+    elements.scenarioPopup.style.display = 'none';
+    
     // Load level
-    const levelResult = loadLevel(1);
+    const levelResult = loadLevel(game.level);
     if (levelResult) {
         game.bricks = levelResult.bricks;
         game.activeBricks = levelResult.activeBricks;
     }
     
     resetBall();
+    game.state = STATES.PLAYING;
+    
+    // Start game loop
+    gameRunning = true;
+    lastTime = performance.now();
+    gameLoop(lastTime);
+}
+
+function startLevel(levelNumber) {
+    // Load level
+    const levelResult = loadLevel(levelNumber);
+    if (levelResult) {
+        game.bricks = levelResult.bricks;
+        game.activeBricks = levelResult.activeBricks;
+    }
+    
+    resetBall();
+    game.state = STATES.PLAYING;
     
     gameRunning = true;
     lastTime = performance.now();
@@ -535,14 +568,7 @@ function nextLevel() {
         return;
     }
     
-    const levelResult = loadLevel(game.level);
-    if (levelResult) {
-        game.bricks = levelResult.bricks;
-        game.activeBricks = levelResult.activeBricks;
-    }
-    
-    resetBall();
-    game.state = STATES.PLAYING;
+    showScenario(game.level);
 }
 
 function ballLost() {
@@ -591,6 +617,7 @@ function showMainMenu() {
     
     elements.playerSection.style.display = 'block';
     elements.gameContainer.style.display = 'none';
+    elements.scenarioPopup.style.display = 'none';
     elements.levelComplete.style.display = 'none';
     elements.gameOver.style.display = 'none';
     elements.pauseMenu.style.display = 'none';
@@ -619,10 +646,9 @@ function displayHighScores(scores) {
     let html = '<div class="top-scores">';
     scores.slice(0, 5).forEach((score, index) => {
         const rank = index + 1;
-        const medal = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏅';
         html += `
             <div class="score-entry">
-                <span class="rank">${medal} ${rank}</span>
+                <span class="rank">${rank}</span>
                 <span class="name">${score.name}</span>
                 <span class="score">${score.score.toLocaleString()}</span>
                 <span class="time">${score.time}</span>

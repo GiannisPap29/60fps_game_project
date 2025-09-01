@@ -15,7 +15,7 @@
     <div id="playerSection">
         <h1>Arkanoid: "Welcome, Pilot! Your ship is trapped inside the Cosmic Brickfield. <br>
              Break through the barriers to escape each sector. <br> 
-             Good luck — the galaxy is counting on you!"
+             Good luck â€" the galaxy is counting on you!"
         </h1>
 
         <!-- Player Name Input - KEYBOARD ONLY -->
@@ -27,7 +27,7 @@
         
         <!-- Top 5 Highscores Display -->
         <div id="highscoresSection">
-            <h3>🏆 Top 5 Highscores</h3>
+            <h3>Top 5 Highscores</h3>
             <div id="highscoresList">
                 <div class="loading-scores">Loading scores...</div>
             </div>
@@ -35,10 +35,10 @@
 
         <!-- Game Controls Instructions -->
         <div id="gameControls">
-            <h3>🎮 Controls</h3>
+            <h3>Controls</h3>
             <div class="controls-grid">
                 <div class="control-item">
-                    <span class="key">←→</span>
+                    <span class="key">â†â†'</span>
                     <span class="action">Move Paddle</span>
                 </div>
                 <div class="control-item">
@@ -62,7 +62,7 @@
             <div id="lives">Lives : 3</div>
             <div id="level">Level : 1</div>
             <div id="gameTime">Time : 00:00</div>
-            <div id="fps">FPS: 60</div>  
+             
         </div>
 
         <!-- Game Area - Optimized for 60fps -->
@@ -79,6 +79,17 @@
 
         <!-- Game Messages - NO BUTTONS, KEYBOARD HINTS ONLY -->
         <div id="gameMessages">
+            <!-- Scenario Popup - NEW -->
+            <div id="scenarioPopup" style="display: none;">
+                <div class="scenario-content">
+                    <h2 id="scenarioTitle">Mission Briefing</h2>
+                    <div id="scenarioText">
+                        <p>Loading scenario...</p>
+                    </div>
+                    <div class="keyboard-hint">Press <strong>SPACE</strong> or <strong>ENTER</strong> to begin mission</div>
+                </div>
+            </div>
+            
             <div id="levelComplete" style="display: none;">
                 <h2>Level Complete!</h2>
                 <p>Great work breaking through the barriers!</p>
@@ -89,19 +100,19 @@
                 <h2>Game Over</h2>
                 <p>Final Score: <span id="finalScore">0</span></p>
                 <div class="game-over-options">
-                    <div id="playAgainBtn" class="game-over-option selected">🔄 Play Again</div>
-                    <div id="quitToMenuBtn" class="game-over-option">🏠 Back to Menu</div>
+                    <div id="playAgainBtn" class="game-over-option selected">Play Again</div>
+                    <div id="quitToMenuBtn" class="game-over-option">Back to Menu</div>
                 </div>
-                <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
+                <div class="keyboard-hint">Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>
             
             <div id="pauseMenu" style="display: none;">
                 <h2>Game Paused</h2>
                 <div class="pause-options">
-                    <div id="resumeBtn" class="pause-option selected">▶️ Resume Game</div>
-                    <div id="pauseQuitBtn" class="pause-option">🏠 Back to Menu</div>
+                    <div id="resumeBtn" class="pause-option selected">Resume Game</div>
+                    <div id="pauseQuitBtn" class="pause-option">Back to Menu</div>
                 </div>
-                <div class="keyboard-hint">Use <strong>←→</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
+                <div class="keyboard-hint">Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>
         </div>
     </div>
