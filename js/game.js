@@ -43,22 +43,26 @@ const game = {
         speed: 600
     },
     
-    // Bricks array - simple linear storage
-    bricks: [],
-    activeBricks: 0,
+    // OPTIMIZED: Separate active and all brick arrays
+    bricks: [],           // All bricks (for reference)
+    activeBricks: 0,      // Count of non-destroyed bricks
+    activeBricksList: [], // ADDED: Only non-destroyed bricks for collision
     
     // Menu navigation
     selectedOption: 0
 };
 
-// HUD cache - only cache what changes frequently
+// OPTIMIZED: Enhanced HUD cache with dirty flags and update batching
 const hudCache = {
     score: -1,
     lives: -1,
     level: -1,
     gameTime: -1,
     ballTransform: '',
-    paddleTransform: ''
+    paddleTransform: '',
+    // ADDED: Dirty flags for batched updates
+    hudNeedsUpdate: false,
+    hudUpdatesPending: new Set()
 };
 
 // DOM elements - cached once at startup
@@ -71,6 +75,13 @@ const keys = {};
 let gameRunning = false;
 let animationId = null;
 let lastTime = 0;
+
+// ADDED: Array to track bricks that need DOM removal
+let bricksToRemove = [];
+
+// OPTIMIZED: HUD update batching - only update DOM when actually needed
+let hudUpdateTimer = 0;
+const HUD_UPDATE_INTERVAL = 100; // Update HUD every 100ms instead of every frame
 
 // Simple FPS counter (optional)
 let frameCount = 0;
@@ -190,7 +201,7 @@ function handleGameInput(keyCode) {
     }
 }
 
-// Game loop - simple and direct
+// OPTIMIZED: Game loop with all 3 performance fixes
 function gameLoop(currentTime) {
     if (!gameRunning) return;
     
@@ -200,8 +211,11 @@ function gameLoop(currentTime) {
     // Update game
     update(deltaTime);
     
-    // Render - direct DOM updates
-    render();
+    // OPTIMIZED: Render with batched HUD updates
+    render(currentTime);
+    
+    // ADDED: Clean up destroyed bricks after rendering (Fix #1)
+    cleanupDestroyedBricks();
     
     animationId = requestAnimationFrame(gameLoop);
 }
@@ -211,7 +225,12 @@ function update(deltaTime) {
     if (game.state !== STATES.PLAYING) return;
     
     // Update game time
-    game.gameTime = Math.floor((performance.now() - game.startTime) / 1000);
+    const newGameTime = Math.floor((performance.now() - game.startTime) / 1000);
+    if (newGameTime !== game.gameTime) {
+        game.gameTime = newGameTime;
+        // OPTIMIZED: Mark HUD for update instead of immediate update
+        markHudForUpdate('gameTime');
+    }
     
     // Update paddle
     updatePaddle(deltaTime);
@@ -219,13 +238,58 @@ function update(deltaTime) {
     // Update ball
     updateBall(deltaTime);
     
-    // Check collisions - simple linear approach
+    // Check collisions - OPTIMIZED collision approach (Fix #2)
     checkCollisions();
     
     // Check level complete
     if (game.activeBricks === 0) {
         levelComplete();
     }
+}
+
+// ADDED: Mark HUD elements for batched updates
+function markHudForUpdate(element) {
+    hudCache.hudNeedsUpdate = true;
+    hudCache.hudUpdatesPending.add(element);
+}
+
+// OPTIMIZED: Batched HUD updates - Fix #3
+function updateHUD(currentTime) {
+    // Only update HUD every 100ms, not every frame
+    if (currentTime - hudUpdateTimer < HUD_UPDATE_INTERVAL) return;
+    
+    if (!hudCache.hudNeedsUpdate) return;
+    
+    // Batch all HUD updates together
+    const updates = hudCache.hudUpdatesPending;
+    
+    if (updates.has('score') && game.score !== hudCache.score) {
+        hudCache.score = game.score;
+        elements.score.textContent = `Score: ${game.score}`;
+    }
+    
+    if (updates.has('lives') && game.lives !== hudCache.lives) {
+        hudCache.lives = game.lives;
+        elements.lives.textContent = `Lives: ${game.lives}`;
+    }
+    
+    if (updates.has('level') && game.level !== hudCache.level) {
+        hudCache.level = game.level;
+        elements.level.textContent = `Level: ${game.level}`;
+    }
+    
+    if (updates.has('gameTime') && game.gameTime !== hudCache.gameTime) {
+        hudCache.gameTime = game.gameTime;
+        const minutes = Math.floor(game.gameTime / 60);
+        const seconds = game.gameTime % 60;
+        const timeStr = minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
+        elements.gameTime.textContent = `Time: ${timeStr}`;
+    }
+    
+    // Clear update flags
+    hudCache.hudNeedsUpdate = false;
+    hudCache.hudUpdatesPending.clear();
+    hudUpdateTimer = currentTime;
 }
 
 // Update paddle
@@ -273,7 +337,7 @@ function launchBall() {
     game.ball.stuck = false;
 }
 
-// Simple collision detection - linear approach for small brick count
+// OPTIMIZED: Collision detection - only check active bricks (Fix #2)
 function checkCollisions() {
     if (game.ball.stuck) return;
     
@@ -315,11 +379,16 @@ function checkCollisions() {
         game.ball.vy = -Math.abs(Math.cos(angle) * game.ball.speed);
     }
     
-    // Brick collisions - simple linear check
-    for (let i = 0; i < game.bricks.length; i++) {
-        const brick = game.bricks[i];
+    // OPTIMIZED: Brick collisions - only check ACTIVE bricks, not all bricks
+    for (let i = game.activeBricksList.length - 1; i >= 0; i--) {
+        const brick = game.activeBricksList[i];
         
-        if (brick.destroyed) continue;
+        // Double-check not destroyed (safety)
+        if (brick.destroyed) {
+            // Remove from active list if somehow still there
+            game.activeBricksList.splice(i, 1);
+            continue;
+        }
         
         if (game.ball.x + game.ball.radius >= brick.x &&
             game.ball.x - game.ball.radius <= brick.x + brick.width &&
@@ -332,49 +401,66 @@ function checkCollisions() {
             // Mark brick as destroyed
             brick.destroyed = true;
             
-            // Immediate DOM removal - no batching
-            if (brick.element && brick.element.parentNode) {
-                brick.element.parentNode.removeChild(brick.element);
+            // OPTIMIZED: Remove from active list immediately for collision detection
+            game.activeBricksList.splice(i, 1);
+            
+            // FIXED: Immediate visual feedback WITHOUT DOM removal (Fix #1)
+            if (brick.element) {
+                brick.element.style.opacity = '0';
+                brick.element.style.pointerEvents = 'none';
+                // Queue for DOM removal later
+                bricksToRemove.push(brick.element);
             }
             
-            // Add score
+            // Add score and mark for HUD update
             game.score += brick.points;
             game.activeBricks--;
+            // OPTIMIZED: Mark HUD for batched update instead of immediate
+            markHudForUpdate('score');
             
             break; // Only hit one brick per frame
         }
     }
 }
 
-// Direct render function - no batching overhead
-function render() {
-    // Only update HUD when values actually change
-    if (game.score !== hudCache.score) {
-        hudCache.score = game.score;
-        elements.score.textContent = `Score: ${game.score}`;
+// ADDED: Clean up destroyed bricks after frame rendering (Fix #1)
+function cleanupDestroyedBricks() {
+    // Only remove DOM elements if we have any queued
+    if (bricksToRemove.length === 0) return;
+    
+    // Batch remove all destroyed brick elements
+    // This happens outside the critical render path
+    for (let i = 0; i < bricksToRemove.length; i++) {
+        const element = bricksToRemove[i];
+        if (element && element.parentNode) {
+            element.parentNode.removeChild(element);
+        }
     }
     
-    if (game.lives !== hudCache.lives) {
-        hudCache.lives = game.lives;
-        elements.lives.textContent = `Lives: ${game.lives}`;
+    // Clear the removal queue
+    bricksToRemove.length = 0;
+}
+
+// OPTIMIZED: Rebuild active bricks list when bricks are created/destroyed
+function rebuildActiveBricksList() {
+    game.activeBricksList = [];
+    for (let i = 0; i < game.bricks.length; i++) {
+        const brick = game.bricks[i];
+        if (!brick.destroyed) {
+            game.activeBricksList.push(brick);
+        }
     }
+}
+
+// OPTIMIZED: Direct render function with batched updates (Fix #3)
+function render(currentTime) {
+    // OPTIMIZED: Batched HUD updates instead of every frame
+    updateHUD(currentTime);
     
-    if (game.level !== hudCache.level) {
-        hudCache.level = game.level;
-        elements.level.textContent = `Level: ${game.level}`;
-    }
-    
-    if (game.gameTime !== hudCache.gameTime) {
-        hudCache.gameTime = game.gameTime;
-        const minutes = Math.floor(game.gameTime / 60);
-        const seconds = game.gameTime % 60;
-        const timeStr = minutes.toString().padStart(2, '0') + ':' + seconds.toString().padStart(2, '0');
-        elements.gameTime.textContent = `Time: ${timeStr}`;
-    }
-    
-    // Direct transform updates with GPU acceleration
-    const ballX = Math.round(game.ball.x - game.ball.radius);
-    const ballY = Math.round(game.ball.y - game.ball.radius);
+    // Direct transform updates with GPU acceleration - these need to be every frame
+    // OPTIMIZED: Use bitwise operations instead of Math.round
+    const ballX = (game.ball.x - game.ball.radius) | 0;
+    const ballY = (game.ball.y - game.ball.radius) | 0;
     const ballTransform = `translate3d(${ballX}px, ${ballY}px, 0)`;
     
     if (ballTransform !== hudCache.ballTransform) {
@@ -382,8 +468,8 @@ function render() {
         elements.ball.style.transform = ballTransform;
     }
     
-    const paddleX = Math.round(game.paddle.x);
-    const paddleY = Math.round(game.paddle.y);
+    const paddleX = game.paddle.x | 0;
+    const paddleY = game.paddle.y | 0;
     const paddleTransform = `translate3d(${paddleX}px, ${paddleY}px, 0)`;
     
     if (paddleTransform !== hudCache.paddleTransform) {
@@ -406,6 +492,15 @@ function startGame() {
     game.level = 1;
     game.startTime = performance.now();
     
+    // Reset HUD cache and mark for initial update
+    hudCache.score = -1;
+    hudCache.lives = -1;
+    hudCache.level = -1;
+    hudCache.gameTime = -1;
+    markHudForUpdate('score');
+    markHudForUpdate('lives');
+    markHudForUpdate('level');
+    
     elements.playername.textContent = `Player: ${playerName}`;
     elements.playerSection.style.display = 'none';
     elements.gameContainer.style.display = 'block';
@@ -419,7 +514,7 @@ function showScenario(levelNumber) {
         game.state = STATES.SCENARIO;
         elements.scenarioTitle.textContent = story.title;
         elements.scenarioText.innerHTML = `<p>${story.text.replace(/\n\n/g, '</p><p>')}</p>`;
-        elements.gameContainer.style.display = 'block';  // Show game container!
+        elements.gameContainer.style.display = 'block';
         elements.scenarioPopup.style.display = 'block';
     } else {
         startLevel(levelNumber);
@@ -434,6 +529,8 @@ function hideScenario() {
     if (levelResult) {
         game.bricks = levelResult.bricks;
         game.activeBricks = levelResult.activeBricks;
+        // ADDED: Build active bricks list
+        rebuildActiveBricksList();
     }
     
     resetBall();
@@ -451,6 +548,8 @@ function startLevel(levelNumber) {
     if (levelResult) {
         game.bricks = levelResult.bricks;
         game.activeBricks = levelResult.activeBricks;
+        // ADDED: Build active bricks list
+        rebuildActiveBricksList();
     }
     
     resetBall();
@@ -463,7 +562,7 @@ function startLevel(levelNumber) {
 
 function pauseGame() {
     game.state = STATES.PAUSED;
-    game.selectedOption = 0; // Reset to first option (Resume)
+    game.selectedOption = 0;
     updatePauseMenuSelection();
     elements.pauseMenu.style.display = 'block';
 }
@@ -475,27 +574,21 @@ function resumeGame() {
 
 // Navigate pause menu options
 function navigatePauseMenu(direction) {
-    const options = ['resumeBtn', 'pauseQuitBtn'];
-    
     if (direction === 'ArrowLeft') {
         game.selectedOption = Math.max(0, game.selectedOption - 1);
     } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(options.length - 1, game.selectedOption + 1);
+        game.selectedOption = Math.min(1, game.selectedOption + 1);
     }
-    
     updatePauseMenuSelection();
 }
 
-// Update visual selection for pause menu
 function updatePauseMenuSelection() {
     const resumeBtn = document.getElementById('resumeBtn');
     const pauseQuitBtn = document.getElementById('pauseQuitBtn');
     
-    // Clear all selections
     resumeBtn.classList.remove('selected');
     pauseQuitBtn.classList.remove('selected');
     
-    // Apply selection
     if (game.selectedOption === 0) {
         resumeBtn.classList.add('selected');
     } else {
@@ -503,7 +596,6 @@ function updatePauseMenuSelection() {
     }
 }
 
-// Execute selected pause menu option
 function selectPauseOption() {
     if (game.selectedOption === 0) {
         resumeGame();
@@ -512,29 +604,22 @@ function selectPauseOption() {
     }
 }
 
-// Navigate game over menu options
 function navigateGameOverMenu(direction) {
-    const options = ['playAgainBtn', 'quitToMenuBtn'];
-    
     if (direction === 'ArrowLeft') {
         game.selectedOption = Math.max(0, game.selectedOption - 1);
     } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(options.length - 1, game.selectedOption + 1);
+        game.selectedOption = Math.min(1, game.selectedOption + 1);
     }
-    
     updateGameOverMenuSelection();
 }
 
-// Update visual selection for game over menu
 function updateGameOverMenuSelection() {
     const playAgainBtn = document.getElementById('playAgainBtn');
     const quitToMenuBtn = document.getElementById('quitToMenuBtn');
     
-    // Clear all selections
     playAgainBtn.classList.remove('selected');
     quitToMenuBtn.classList.remove('selected');
     
-    // Apply selection
     if (game.selectedOption === 0) {
         playAgainBtn.classList.add('selected');
     } else {
@@ -542,13 +627,10 @@ function updateGameOverMenuSelection() {
     }
 }
 
-// Execute selected game over menu option
 function selectGameOverOption() {
     if (game.selectedOption === 0) {
-        // Play Again
         startGame();
     } else {
-        // Quit to Menu
         showMainMenu();
     }
 }
@@ -556,11 +638,13 @@ function selectGameOverOption() {
 function levelComplete() {
     game.state = STATES.LEVEL_COMPLETE;
     game.score += 500;
+    markHudForUpdate('score');
     elements.levelComplete.style.display = 'block';
 }
 
 function nextLevel() {
     game.level++;
+    markHudForUpdate('level');
     elements.levelComplete.style.display = 'none';
     
     if (game.level > 5) {
@@ -573,6 +657,7 @@ function nextLevel() {
 
 function ballLost() {
     game.lives--;
+    markHudForUpdate('lives');
     
     if (game.lives <= 0) {
         gameOver();
@@ -591,7 +676,7 @@ function resetBall() {
 
 function gameOver() {
     game.state = STATES.GAME_OVER;
-    game.selectedOption = 0; // Reset to first option (Play Again)
+    game.selectedOption = 0;
     gameRunning = false;
     
     if (animationId) {
@@ -603,7 +688,7 @@ function gameOver() {
     
     elements.gameOver.style.display = 'block';
     document.getElementById('finalScore').textContent = game.score;
-    updateGameOverMenuSelection(); // Update visual selection
+    updateGameOverMenuSelection();
 }
 
 function showMainMenu() {
@@ -621,6 +706,9 @@ function showMainMenu() {
     elements.levelComplete.style.display = 'none';
     elements.gameOver.style.display = 'none';
     elements.pauseMenu.style.display = 'none';
+    
+    // Clear brick removal queue when returning to menu
+    bricksToRemove.length = 0;
     
     loadHighScores();
 }

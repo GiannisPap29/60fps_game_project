@@ -1,6 +1,6 @@
 /**
- * OPTIMIZED LEVELS.JS - Simple Level Data with Story Support
- * Simplified for 60fps Arkanoid
+ * OPTIMIZED LEVELS.JS - 60fps Performance Enhanced
+ * Simplified level data with story support and optimized brick creation
  */
 
 // Brick constants
@@ -18,10 +18,22 @@ const TILES = {
     NORMAL: 2    // Orange, 1 hit, 10 points  
 };
 
-// Tile configurations
+// OPTIMIZED: Pre-calculated tile configurations for faster creation
 const TILE_CONFIG = {
-    [TILES.WEAK]: { color: '#87CEEB', health: 1, points: 10 },
-    [TILES.NORMAL]: { color: '#FF8C00', health: 1, points: 10 }
+    [TILES.WEAK]: { 
+        color: '#87CEEB', 
+        health: 1, 
+        points: 10,
+        // Pre-calculated style strings for performance
+        styleString: 'background-color: #87CEEB; border: 1px solid rgba(255, 255, 255, 0.3);'
+    },
+    [TILES.NORMAL]: { 
+        color: '#FF8C00', 
+        health: 1, 
+        points: 10,
+        // Pre-calculated style strings for performance
+        styleString: 'background-color: #FF8C00; border: 1px solid rgba(255, 255, 255, 0.3);'
+    }
 };
 
 // Enhanced level data with story and tilemap grids
@@ -117,8 +129,11 @@ Break through this final defense and we can escape the Cosmic Brickfield. The en
     }
 };
 
+// OPTIMIZED: Fragment-based DOM creation for better performance
+const documentFragment = document.createDocumentFragment();
+
 /**
- * Enhanced level loading with story support and tilemap rendering
+ * OPTIMIZED: Enhanced level loading with performance improvements
  * @param {number} levelNumber - Level number (1-5)
  * @returns {object} - Level information with story data
  */
@@ -129,12 +144,16 @@ function loadLevel(levelNumber) {
         return null;
     }
     
-    // Clear existing bricks - immediate DOM clearing
+    // OPTIMIZED: Clear existing bricks with batch removal
     const bricksContainer = document.getElementById('bricksContainer');
+    // Use fast innerHTML clearing instead of individual removeChild calls
     bricksContainer.innerHTML = '';
     
     const bricks = [];
     let activeBricks = 0;
+    
+    // OPTIMIZED: Use document fragment for batched DOM creation
+    const fragment = document.createDocumentFragment();
     
     // Create tiles from level grid data
     for (let row = 0; row < levelData.grid.length; row++) {
@@ -145,12 +164,15 @@ function loadLevel(levelNumber) {
                 const tile = createTile(tileType, col, row);
                 if (tile) {
                     bricks.push(tile);
-                    bricksContainer.appendChild(tile.element);
+                    fragment.appendChild(tile.element);
                     activeBricks++;
                 }
             }
         }
     }
+    
+    // OPTIMIZED: Single DOM append instead of individual appends
+    bricksContainer.appendChild(fragment);
     
     console.log(`Level ${levelNumber} loaded: ${activeBricks} bricks`);
     
@@ -163,7 +185,7 @@ function loadLevel(levelNumber) {
 }
 
 /**
- * Create a single brick element - simplified for performance
+ * OPTIMIZED: Create a single brick element with minimal DOM operations
  * @param {number} type - Brick type (1 or 2)
  * @param {number} col - Grid column
  * @param {number} row - Grid row
@@ -189,18 +211,23 @@ function createTile(type, col, row) {
         element: null
     };
     
-    // Create DOM element with minimal styling for performance
+    // OPTIMIZED: Create DOM element with minimal operations and pre-calculated styles
     const element = document.createElement('div');
     element.className = 'brick';
-    element.style.position = 'absolute';
-    element.style.left = x + 'px';
-    element.style.top = y + 'px';
-    element.style.width = BRICK_WIDTH + 'px';
-    element.style.height = BRICK_HEIGHT + 'px';
-    element.style.backgroundColor = config.color;
-    element.style.border = '1px solid rgba(255, 255, 255, 0.3)';
-    element.style.borderRadius = '4px';
-    // NO transition - removed for 60fps performance
+    
+    // OPTIMIZED: Single style assignment using cssText for better performance
+    element.style.cssText = `
+        position: absolute;
+        left: ${x}px;
+        top: ${y}px;
+        width: ${BRICK_WIDTH}px;
+        height: ${BRICK_HEIGHT}px;
+        ${config.styleString}
+        border-radius: 4px;
+        contain: layout paint;
+        backface-visibility: hidden;
+        will-change: opacity;
+    `;
     
     tile.element = element;
     return tile;
