@@ -478,6 +478,32 @@ function render(currentTime) {
     }
 }
 
+// ADDED: New restart game function
+function restartGame() {
+    // Reset game state to level 1 but keep player name
+    game.score = 0;
+    game.lives = 3;
+    game.level = 1;
+    game.startTime = performance.now();
+    game.gameTime = 0;
+    
+    // Reset HUD cache and mark for update
+    hudCache.score = -1;
+    hudCache.lives = -1;
+    hudCache.level = -1;
+    hudCache.gameTime = -1;
+    markHudForUpdate('score');
+    markHudForUpdate('lives');
+    markHudForUpdate('level');
+    markHudForUpdate('gameTime');
+    
+    // Hide pause menu
+    elements.pauseMenu.style.display = 'none';
+    
+    // Show scenario for level 1
+    showScenario(1);
+}
+
 // Game state functions
 function startGame() {
     const playerName = elements.playerNameInput.value.trim();
@@ -562,7 +588,7 @@ function startLevel(levelNumber) {
 
 function pauseGame() {
     game.state = STATES.PAUSED;
-    game.selectedOption = 0;
+    game.selectedOption = 0; // Resume is still first option
     updatePauseMenuSelection();
     elements.pauseMenu.style.display = 'block';
 }
@@ -572,33 +598,43 @@ function resumeGame() {
     elements.pauseMenu.style.display = 'none';
 }
 
-// Navigate pause menu options
+// UPDATED: Navigate pause menu options (now 3 options)
 function navigatePauseMenu(direction) {
     if (direction === 'ArrowLeft') {
         game.selectedOption = Math.max(0, game.selectedOption - 1);
     } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(1, game.selectedOption + 1);
+        game.selectedOption = Math.min(2, game.selectedOption + 1); // Now max 2 (0, 1, 2)
     }
     updatePauseMenuSelection();
 }
 
+// UPDATED: Update pause menu selection (now 3 options)
 function updatePauseMenuSelection() {
     const resumeBtn = document.getElementById('resumeBtn');
+    const restartBtn = document.getElementById('restartBtn');
     const pauseQuitBtn = document.getElementById('pauseQuitBtn');
     
+    // Clear all selections
     resumeBtn.classList.remove('selected');
+    restartBtn.classList.remove('selected');
     pauseQuitBtn.classList.remove('selected');
     
+    // Apply selection based on current option
     if (game.selectedOption === 0) {
         resumeBtn.classList.add('selected');
+    } else if (game.selectedOption === 1) {
+        restartBtn.classList.add('selected');
     } else {
         pauseQuitBtn.classList.add('selected');
     }
 }
 
+// UPDATED: Select pause option (now handles restart)
 function selectPauseOption() {
     if (game.selectedOption === 0) {
         resumeGame();
+    } else if (game.selectedOption === 1) {
+        restartGame(); // NEW: Handle restart option
     } else {
         showMainMenu();
     }

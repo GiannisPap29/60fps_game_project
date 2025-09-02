@@ -230,19 +230,34 @@ body {
 #gameOver h2 { color: #ff4444; margin-bottom: 15px; }
 #pauseMenu h2 { color: #ffaa00; margin-bottom: 15px; }
 
+/* UPDATED: Menu options styling for both 2-option and 3-option menus */
 .game-over-options, .pause-options {
     margin: 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+
+/* For pause menu with 3 options, arrange horizontally on larger screens */
+.pause-options {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
 }
 
 .game-over-option, .pause-option {
-    padding: 10px 20px;
-    margin: 5px;
+    padding: 12px 20px;
     background-color: #333333;
     border: 2px solid #666666;
     color: #ffffff;
     cursor: pointer;
     border-radius: 4px;
     transition: all 0.2s ease;
+    min-width: 120px;
+    text-align: center;
 }
 
 .game-over-option.selected, .pause-option.selected {
@@ -253,10 +268,26 @@ body {
     box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
 }
 
+/* UPDATED: Special styling for restart button */
+#restartBtn {
+    background-color: #444444;
+    border-color: #ffaa00;
+}
+
+#restartBtn.selected {
+    background-color: #ffaa00;
+    border-color: #ffffff;
+    color: #000000;
+    box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+}
+
+/* UPDATED: Enhanced keyboard hint for 3-option menu */
 .keyboard-hint {
     margin-top: 15px;
     font-size: 12px;
     color: #aaaaaa;
+    text-align: center;
+    line-height: 1.4;
 }
 
 /* MAIN MENU STYLES */
@@ -371,3 +402,15 @@ h1 {
 /* UTILITY CLASSES */
 .hidden { display: none !important; }
 .visible { display: block !important; }
+
+/* RESPONSIVE ADJUSTMENTS */
+@media (max-width: 768px) {
+    .pause-options {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .pause-option {
+        min-width: 150px;
+    }
+}
