@@ -1,14 +1,7 @@
-/**
- * PHYSICS.JS - Simple Arkanoid Physics
- * Basic collision detection and ball physics for 60fps performance
- */
+// Physics utilities and collision detection helpers
+// Contains all physics calculations and collision detection functions
 
-/**
- * Convert game coordinates to screen coordinates
- * @param {number} gameX - X position in game space
- * @param {number} gameY - Y position in game space
- * @returns {object} - Screen coordinates {x, y}
- */
+// Convert game coordinates to screen coordinates
 function gameToScreen(gameX, gameY) {
     return {
         x: gameX + HUD_WIDTH,  // Add HUD offset
@@ -16,12 +9,7 @@ function gameToScreen(gameX, gameY) {
     };
 }
 
-/**
- * Convert screen coordinates to game coordinates
- * @param {number} screenX - X position in screen space
- * @param {number} screenY - Y position in screen space
- * @returns {object} - Game coordinates {x, y}
- */
+// Convert screen coordinates to game coordinates
 function screenToGame(screenX, screenY) {
     return {
         x: screenX - HUD_WIDTH,  // Remove HUD offset
@@ -29,17 +17,7 @@ function screenToGame(screenX, screenY) {
     };
 }
 
-/**
- * Check if a circle intersects with a rectangle
- * @param {number} circleX - Circle center X
- * @param {number} circleY - Circle center Y  
- * @param {number} radius - Circle radius
- * @param {number} rectX - Rectangle X
- * @param {number} rectY - Rectangle Y
- * @param {number} rectW - Rectangle width
- * @param {number} rectH - Rectangle height
- * @returns {boolean} - True if collision detected
- */
+// Check collision between circle and rectangle
 function circleRectCollision(circleX, circleY, radius, rectX, rectY, rectW, rectH) {
     // Find closest point on rectangle to circle center
     const closestX = Math.max(rectX, Math.min(circleX, rectX + rectW));
@@ -53,16 +31,7 @@ function circleRectCollision(circleX, circleY, radius, rectX, rectY, rectW, rect
     return distanceSquared < (radius * radius);
 }
 
-/**
- * Get collision side for more accurate bouncing
- * @param {number} circleX - Circle center X
- * @param {number} circleY - Circle center Y
- * @param {number} rectX - Rectangle X  
- * @param {number} rectY - Rectangle Y
- * @param {number} rectW - Rectangle width
- * @param {number} rectH - Rectangle height
- * @returns {string} - 'top', 'bottom', 'left', 'right'
- */
+// Determine which side of rectangle was hit for better bounce physics
 function getCollisionSide(circleX, circleY, rectX, rectY, rectW, rectH) {
     const rectCenterX = rectX + rectW / 2;
     const rectCenterY = rectY + rectH / 2;
@@ -70,7 +39,7 @@ function getCollisionSide(circleX, circleY, rectX, rectY, rectW, rectH) {
     const deltaX = circleX - rectCenterX;
     const deltaY = circleY - rectCenterY;
     
-    // Calculate which side based on angle
+    // Determine collision side based on angle
     if (Math.abs(deltaX) > Math.abs(deltaY)) {
         return deltaX > 0 ? 'right' : 'left';
     } else {
@@ -78,25 +47,14 @@ function getCollisionSide(circleX, circleY, rectX, rectY, rectW, rectH) {
     }
 }
 
-/**
- * Normalize a vector (make it length 1)
- * @param {number} x - Vector X component
- * @param {number} y - Vector Y component  
- * @returns {object} - Normalized vector {x, y}
- */
+// Normalize vector to unit length
 function normalizeVector(x, y) {
     const length = Math.sqrt(x * x + y * y);
     if (length === 0) return { x: 0, y: 0 };
     return { x: x / length, y: y / length };
 }
 
-/**
- * Keep vector at specific magnitude
- * @param {number} x - Vector X component
- * @param {number} y - Vector Y component
- * @param {number} magnitude - Desired magnitude
- * @returns {object} - Vector with correct magnitude {x, y}
- */
+// Set vector to specific magnitude
 function setVectorMagnitude(x, y, magnitude) {
     const normalized = normalizeVector(x, y);
     return {
@@ -105,35 +63,23 @@ function setVectorMagnitude(x, y, magnitude) {
     };
 }
 
-/**
- * Calculate paddle bounce angle
- * @param {number} ballX - Ball X position
- * @param {number} paddleX - Paddle X position
- * @param {number} paddleWidth - Paddle width
- * @param {number} ballSpeed - Ball speed
- * @returns {object} - New velocity {vx, vy}
- */
+// Calculate paddle bounce angle based on hit position
 function calculatePaddleBounce(ballX, paddleX, paddleWidth, ballSpeed) {
-    // Calculate hit position (-1 to 1)
+    // Calculate hit position from -1 to 1
     const hitPos = ((ballX - paddleX) - paddleWidth / 2) / (paddleWidth / 2);
     
-    // Calculate angle (max 60 degrees)
+    // Calculate bounce angle with maximum of 60 degrees
     const maxAngle = Math.PI / 3;
     const angle = hitPos * maxAngle;
     
-    // Calculate new velocity
+    // Return new velocity components
     return {
         vx: Math.sin(angle) * ballSpeed,
         vy: -Math.abs(Math.cos(angle) * ballSpeed)
     };
 }
 
-/**
- * Simple AABB collision detection
- * @param {object} rect1 - {x, y, width, height}
- * @param {object} rect2 - {x, y, width, height}
- * @returns {boolean} - True if rectangles overlap
- */
+// Simple AABB collision detection between two rectangles
 function rectCollision(rect1, rect2) {
     return rect1.x < rect2.x + rect2.width &&
            rect1.x + rect1.width > rect2.x &&
@@ -141,40 +87,12 @@ function rectCollision(rect1, rect2) {
            rect1.y + rect1.height > rect2.y;
 }
 
-/**
- * Keep number within bounds
- * @param {number} value - Value to clamp
- * @param {number} min - Minimum value
- * @param {number} max - Maximum value  
- * @returns {number} - Clamped value
- */
+// Clamp value between minimum and maximum bounds
 function clamp(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Linear interpolation between two values
- * @param {number} a - Start value
- * @param {number} b - End value
- * @param {number} t - Interpolation factor (0-1)
- * @returns {number} - Interpolated value
- */
+// Linear interpolation between two values
 function lerp(a, b, t) {
     return a + (b - a) * t;
-}
-
-// Export functions if using modules, otherwise they're global
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {
-        circleRectCollision,
-        getCollisionSide,
-        normalizeVector,
-        setVectorMagnitude,
-        calculatePaddleBounce,
-        rectCollision,
-        clamp,
-        lerp,
-        gameToScreen,
-        screenToGame
-    };
 }
