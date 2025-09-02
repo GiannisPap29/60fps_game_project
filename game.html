@@ -90,15 +90,27 @@
                 </div>
             </div>
             
-            <div id="universalMenu" style="display: none;">
-                <h2 id="menuTitle">Menu</h2>
-                <p id="menuSubtitle" style="display: none;">Subtitle text</p>
-                <div id="menuScore" style="display: none;">Score: <span id="menuScoreValue">0</span></div>
-                
-                <div class="menu-options">
-                    <div id="menuOption1" class="menu-option selected">Option 1</div>
-                    <div id="menuOption2" class="menu-option">Restart Game</div>
-                    <div id="menuOption3" class="menu-option">Back to Menu</div>
+            <div id="levelComplete" style="display: none;">
+                <h2>Level Complete!</h2>
+                <p>Great work breaking through the barriers!</p>
+                <div class="keyboard-hint">Press <strong>SPACE</strong> or <strong>ENTER</strong> to continue</div>
+            </div>
+            
+            <div id="gameOver" style="display: none;">
+                <h2>Game Over</h2>
+                <p>Final Score: <span id="finalScore">0</span></p>
+                <div class="game-over-options">
+                    <div id="playAgainBtn" class="game-over-option selected">Play Again</div>
+                    <div id="quitToMenuBtn" class="game-over-option">Back to Menu</div>
+                </div>
+                <div class="keyboard-hint">Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
+            </div>
+            
+            <div id="pauseMenu" style="display: none;">
+                <h2>Game Paused</h2>
+                <div class="pause-options">
+                    <div id="resumeBtn" class="pause-option selected">Resume Game</div>
+                    <div id="pauseQuitBtn" class="pause-option">Back to Menu</div>
                 </div>
                 <div class="keyboard-hint">Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm</div>
             </div>

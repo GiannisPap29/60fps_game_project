@@ -10,7 +10,6 @@ const STATES = {
     PLAYING: 'playing',
     PAUSED: 'paused',
     LEVEL_COMPLETE: 'levelComplete',
-    ALL_LEVELS_COMPLETE: 'allLevelsComplete',
     GAME_OVER: 'gameOver'
 };
 
@@ -66,37 +65,6 @@ const hudCache = {
     hudUpdatesPending: new Set()
 };
 
-const MENU_CONFIGS = {
-    PAUSE: {
-        title: "Game Paused",
-        titleColor: "#ffaa00",
-        subtitle: null,
-        showScore: false,
-        option1: { text: "Resume Game", action: "resumeGame" }
-    },
-    LEVEL_COMPLETE: {
-        title: "Level Complete!",
-        titleColor: "#00ff00", 
-        subtitle: "Great work breaking through the barriers!",
-        showScore: false,
-        option1: { text: "Continue", action: "nextLevel" }
-    },
-    ALL_LEVELS_COMPLETE: {
-        title: "Victory!",
-        titleColor: "#00ff00",
-        subtitle: "Congratulations! You've conquered the Cosmic Brickfield!\nThe galaxy is safe thanks to your piloting skills!",
-        showScore: true,
-        option1: { text: "Play Again", action: "startNewGame" }
-    },
-    GAME_OVER: {
-        title: "Game Over", 
-        titleColor: "#ff4444",
-        subtitle: null,
-        showScore: true,
-        option1: { text: "Play Again", action: "startNewGame" }
-    }
-};
-
 // DOM elements - cached once at startup
 const elements = {};
 
@@ -123,30 +91,10 @@ let fpsStartTime = 0;
 function init() {
     // Cache DOM elements once
     const elementIds = [
-        'playerSection',
-        'gameContainer',
-        'playerNameInput',
-        'highscoresList',
-        'playername',
-        'ball',
-        'paddle',
-        'bricksContainer',
-        'score',
-        'lives',
-        'level',
-        'gameTime',
-        'gameMessages',
-        'scenarioPopup',
-        'scenarioTitle',
-        'scenarioText',
-        'universalMenu',
-        'menuTitle',
-        'menuSubtitle',
-        'menuScore',
-        'menuScoreValue',
-        'menuOption1',
-        'menuOption2',
-        'menuOption3'
+        'playerSection', 'gameContainer', 'playerNameInput', 'highscoresList',
+        'playername', 'ball', 'paddle', 'bricksContainer', 'score', 'lives',
+        'level', 'gameTime', 'gameMessages', 'scenarioPopup', 'scenarioTitle', 
+        'scenarioText', 'levelComplete', 'gameOver', 'pauseMenu'
     ];
     
     for (const id of elementIds) {
@@ -206,7 +154,6 @@ function setupInput() {
 }
 
 function handleGameInput(keyCode) {
-    console.log(`Key pressed: ${keyCode}, Current state: ${game.state}, Selected option: ${game.selectedOption}`);
     switch (game.state) {
         case STATES.MENU:
             if (keyCode === 'Space' || keyCode === 'Enter') {
@@ -230,19 +177,30 @@ function handleGameInput(keyCode) {
             }
             break;
             
-        // REPLACE these 3 cases with 1:
-            case STATES.PAUSED:
-            case STATES.LEVEL_COMPLETE:      
-            case STATES.ALL_LEVELS_COMPLETE:
-            case STATES.GAME_OVER:
-                if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
-                    navigateUniversalMenu(keyCode);
-                } else if (keyCode === 'Space' || keyCode === 'Enter') {
-                    selectUniversalMenuOption();
-                }
-                break;
+        case STATES.PAUSED:
+            if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
+                navigatePauseMenu(keyCode);
+            } else if (keyCode === 'Space' || keyCode === 'Enter') {
+                selectPauseOption();
+            }
+            break;
+            
+        case STATES.LEVEL_COMPLETE:
+            if (keyCode === 'Space' || keyCode === 'Enter') {
+                nextLevel();
+            }
+            break;
+            
+        case STATES.GAME_OVER:
+            if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
+                navigateGameOverMenu(keyCode);
+            } else if (keyCode === 'Space' || keyCode === 'Enter') {
+                selectGameOverOption();
+            }
+            break;
     }
 }
+
 // OPTIMIZED: Game loop with all 3 performance fixes
 function gameLoop(currentTime) {
     if (!gameRunning) return;
@@ -604,35 +562,93 @@ function startLevel(levelNumber) {
 
 function pauseGame() {
     game.state = STATES.PAUSED;
-    showUniversalMenu('PAUSE');
+    game.selectedOption = 0;
+    updatePauseMenuSelection();
+    elements.pauseMenu.style.display = 'block';
 }
 
 function resumeGame() {
     game.state = STATES.PLAYING;
-    elements.universalMenu.style.display = 'none';
+    elements.pauseMenu.style.display = 'none';
 }
 
+// Navigate pause menu options
+function navigatePauseMenu(direction) {
+    if (direction === 'ArrowLeft') {
+        game.selectedOption = Math.max(0, game.selectedOption - 1);
+    } else if (direction === 'ArrowRight') {
+        game.selectedOption = Math.min(1, game.selectedOption + 1);
+    }
+    updatePauseMenuSelection();
+}
 
+function updatePauseMenuSelection() {
+    const resumeBtn = document.getElementById('resumeBtn');
+    const pauseQuitBtn = document.getElementById('pauseQuitBtn');
+    
+    resumeBtn.classList.remove('selected');
+    pauseQuitBtn.classList.remove('selected');
+    
+    if (game.selectedOption === 0) {
+        resumeBtn.classList.add('selected');
+    } else {
+        pauseQuitBtn.classList.add('selected');
+    }
+}
 
+function selectPauseOption() {
+    if (game.selectedOption === 0) {
+        resumeGame();
+    } else {
+        showMainMenu();
+    }
+}
 
+function navigateGameOverMenu(direction) {
+    if (direction === 'ArrowLeft') {
+        game.selectedOption = Math.max(0, game.selectedOption - 1);
+    } else if (direction === 'ArrowRight') {
+        game.selectedOption = Math.min(1, game.selectedOption + 1);
+    }
+    updateGameOverMenuSelection();
+}
 
+function updateGameOverMenuSelection() {
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const quitToMenuBtn = document.getElementById('quitToMenuBtn');
+    
+    playAgainBtn.classList.remove('selected');
+    quitToMenuBtn.classList.remove('selected');
+    
+    if (game.selectedOption === 0) {
+        playAgainBtn.classList.add('selected');
+    } else {
+        quitToMenuBtn.classList.add('selected');
+    }
+}
 
-
+function selectGameOverOption() {
+    if (game.selectedOption === 0) {
+        startGame();
+    } else {
+        showMainMenu();
+    }
+}
 
 function levelComplete() {
     game.state = STATES.LEVEL_COMPLETE;
     game.score += 500;
     markHudForUpdate('score');
-    showUniversalMenu('LEVEL_COMPLETE');  
+    elements.levelComplete.style.display = 'block';
 }
 
 function nextLevel() {
-    elements.universalMenu.style.display = 'none';
     game.level++;
     markHudForUpdate('level');
+    elements.levelComplete.style.display = 'none';
     
     if (game.level > 5) {
-        allLevelsComplete();  // NEW!
+        gameOver();
         return;
     }
     
@@ -660,79 +676,7 @@ function resetBall() {
 
 function gameOver() {
     game.state = STATES.GAME_OVER;
-    gameRunning = false;
-    
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-    }
-    
-    submitScore();
-    showUniversalMenu('GAME_OVER');
-}
-
-
-function showUniversalMenu(menuType) {
-    const config = MENU_CONFIGS[menuType];
     game.selectedOption = 0;
-    
-    // Set title and color
-    elements.menuTitle.textContent = config.title;
-    elements.menuTitle.style.color = config.titleColor;
-    
-    // Set subtitle
-    if (config.subtitle) {
-        elements.menuSubtitle.textContent = config.subtitle;
-        elements.menuSubtitle.style.display = 'block';
-    } else {
-        elements.menuSubtitle.style.display = 'none';
-    }
-    
-    // Set score display
-    if (config.showScore) {
-        elements.menuScoreValue.textContent = game.score;
-        elements.menuScore.style.display = 'block';
-    } else {
-        elements.menuScore.style.display = 'none';
-    }
-    
-    // Set option 1 text
-    elements.menuOption1.textContent = config.option1.text;
-    
-    // Store current menu type
-    game.currentMenuType = menuType;
-    
-    updateMenuSelection();
-    elements.universalMenu.style.display = 'block';
-}
-
-function navigateUniversalMenu(direction) {
-    if (direction === 'ArrowLeft') {
-        game.selectedOption = Math.max(0, game.selectedOption - 1);
-    } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(2, game.selectedOption + 1);
-    }
-    updateMenuSelection();
-}
-
-function updateMenuSelection() {
-    // Clear all selections
-    elements.menuOption1.classList.remove('selected');
-    elements.menuOption2.classList.remove('selected'); 
-    elements.menuOption3.classList.remove('selected');
-    
-    // Set current selection
-    if (game.selectedOption === 0) {
-        elements.menuOption1.classList.add('selected');
-    } else if (game.selectedOption === 1) {
-        elements.menuOption2.classList.add('selected');
-    } else if (game.selectedOption === 2) {
-        elements.menuOption3.classList.add('selected');
-    }
-}
-
-function allLevelsComplete() {
-    game.state = STATES.ALL_LEVELS_COMPLETE;
     gameRunning = false;
     
     if (animationId) {
@@ -740,61 +684,11 @@ function allLevelsComplete() {
         animationId = null;
     }
     
-    // Victory bonus
-    game.score += 2000;
-    markHudForUpdate('score');
-    
-    // Submit score
     submitScore();
     
-    // Show victory menu
-    showUniversalMenu('ALL_LEVELS_COMPLETE');
-}
-
-function selectUniversalMenuOption() {
-    const config = MENU_CONFIGS[game.currentMenuType];
-    
-    if (game.selectedOption === 0) {
-        // Option 1 - context dependent
-        executeMenuAction(config.option1.action);
-    } else if (game.selectedOption === 1) {
-        // Option 2 - always RESTART ENTIRE GAME
-        restartEntireGame();  // CHANGED!
-    } else if (game.selectedOption === 2) {
-        // Option 3 - always back to menu
-        showMainMenu();
-    }
-}
-
-function restartEntireGame() {
-    // Hide menu first
-    elements.universalMenu.style.display = 'none';
-    
-    // COMPLETE RESET - same as starting new game
-    game.score = 0;           // Reset score to 0
-    game.lives = 3;           // Reset lives to 3  
-    game.level = 1;           // Back to level 1
-    game.startTime = performance.now();  // New start time
-    
-    // Reset HUD cache and mark for update
-    hudCache.score = -1;
-    hudCache.lives = -1; 
-    hudCache.level = -1;
-    hudCache.gameTime = -1;
-    markHudForUpdate('score');
-    markHudForUpdate('lives');
-    markHudForUpdate('level');
-    
-    // Show scenario for level 1 (or start directly)
-    showScenario(1);
-}
-
-function executeMenuAction(action) {
-    switch(action) {
-        case 'resumeGame': resumeGame(); break;
-        case 'nextLevel': nextLevel(); break;
-        case 'startNewGame': startGame(); break;
-    }
+    elements.gameOver.style.display = 'block';
+    document.getElementById('finalScore').textContent = game.score;
+    updateGameOverMenuSelection();
 }
 
 function showMainMenu() {
@@ -809,7 +703,9 @@ function showMainMenu() {
     elements.playerSection.style.display = 'block';
     elements.gameContainer.style.display = 'none';
     elements.scenarioPopup.style.display = 'none';
-    elements.universalMenu.style.display = 'none';  // UPDATE: new element
+    elements.levelComplete.style.display = 'none';
+    elements.gameOver.style.display = 'none';
+    elements.pauseMenu.style.display = 'none';
     
     // Clear brick removal queue when returning to menu
     bricksToRemove.length = 0;
@@ -849,11 +745,6 @@ function displayHighScores(scores) {
     });
     html += '</div>';
     elements.highscoresList.innerHTML = html;
-}
-
-function startNewGame() {
-    elements.universalMenu.style.display = 'none';
-    startGame();
 }
 
 async function submitScore() {
