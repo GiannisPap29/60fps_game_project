@@ -43,8 +43,56 @@ function initElements() {
     return true;
 }
 
-// Main render function called every frame
-function render(currentTime) {
+// STATE-BASED RENDERING SYSTEM - renders different content based on game state
+function renderByState(currentTime) {
+    switch(game.state) {
+        case STATES.MENU:
+            renderMainMenu(currentTime);
+            break;
+            
+        case STATES.SCENARIO:
+            renderScenarioMenu(currentTime);
+            break;
+            
+        case STATES.PLAYING:
+            renderGameplay(currentTime);
+            break;
+            
+        case STATES.PAUSED:
+            renderGameplay(currentTime); // Show frozen game background
+            renderPauseMenuOverlay(currentTime); // Menu overlay on top
+            break;
+            
+        case STATES.LEVEL_COMPLETE:
+            renderGameplay(currentTime); // Show game background
+            renderLevelCompleteOverlay(currentTime); // Menu overlay on top
+            break;
+            
+        case STATES.GAME_OVER:
+            renderGameplay(currentTime); // Show final game state
+            renderGameOverOverlay(currentTime); // Menu overlay on top
+            break;
+    }
+}
+
+// Main menu rendering at 60fps
+function renderMainMenu(currentTime) {
+    // Update HUD with batching for performance
+    updateHUD(currentTime);
+    
+    // Future: Add menu highlight animations here
+}
+
+// Scenario menu rendering at 60fps
+function renderScenarioMenu(currentTime) {
+    // Update HUD with batching for performance
+    updateHUD(currentTime);
+    
+    // Future: Add scenario popup animations here
+}
+
+// Gameplay rendering function at 60fps
+function renderGameplay(currentTime) {
     // Update HUD with batching for performance
     updateHUD(currentTime);
     
@@ -67,6 +115,21 @@ function render(currentTime) {
         hudCache.paddleTransform = paddleTransform;
         elements.paddle.style.transform = paddleTransform;
     }
+}
+
+// Pause menu overlay rendering at 60fps
+function renderPauseMenuOverlay(currentTime) {
+    // Future: Add pause menu selection animations here
+}
+
+// Level complete overlay rendering at 60fps
+function renderLevelCompleteOverlay(currentTime) {
+    // Future: Add level complete popup animations here
+}
+
+// Game over overlay rendering at 60fps
+function renderGameOverOverlay(currentTime) {
+    // Future: Add game over menu animations here
 }
 
 // Mark HUD elements for batched updates

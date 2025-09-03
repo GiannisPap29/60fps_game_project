@@ -37,7 +37,7 @@ function startGame() {
 // Show main menu screen
 function showMainMenu() {
     game.state = STATES.MENU;
-    stopGameLoop();
+    
     
     // Show menu elements and hide game elements
     elements.playerSection.style.display = 'block';
@@ -243,11 +243,13 @@ function nextLevel() {
     showScenario(game.level);
 }
 
-// Handle game over state
+// Handle game over state - KEEP 60fps loop running
 function gameOver() {
     game.state = STATES.GAME_OVER;
     game.selectedOption = 0; // Start with play again option
-    stopGameLoop();
+    
+    // KEEP 60fps loop running for smooth menu animations
+    // Don't stop the game loop - just change state
     
     // Submit final score
     submitScore();

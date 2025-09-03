@@ -67,7 +67,7 @@ let bricksToRemove = [];
 let frameCount = 0;
 let fpsStartTime = 0;
 
-// Main game loop with 60fps optimization
+// UNIFIED 60FPS GAME LOOP - runs continuously for ALL states
 function gameLoop(currentTime) {
     if (!gameRunning) return;
     
@@ -75,22 +75,101 @@ function gameLoop(currentTime) {
     const deltaTime = Math.min((currentTime - lastTime) / 1000, 1/30);
     lastTime = currentTime;
     
-    // Update game state
-    update(deltaTime);
+    // Update based on current game state
+    updateByState(deltaTime);
     
-    // Render frame with batched updates
-    render(currentTime);
+    // Render based on current game state  
+    renderByState(currentTime);
     
     // Clean up destroyed bricks outside critical path
     cleanupDestroyedBricks();
     
-    // Request next frame
+    // Request next frame - ALWAYS continues regardless of state
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// Main update function called every frame
-function update(deltaTime) {
-    if (game.state !== STATES.PLAYING) return;
+// State-based update system for 60fps across all states
+function updateByState(deltaTime) {
+    switch(game.state) {
+        case STATES.MENU:
+            updateMainMenu(deltaTime);
+            break;
+            
+        case STATES.SCENARIO:
+            updateScenarioMenu(deltaTime);
+            break;
+            
+        case STATES.PLAYING:
+            updateGameplay(deltaTime);
+            break;
+            
+        case STATES.PAUSED:
+            updatePauseMenu(deltaTime);
+            break;
+            
+        case STATES.LEVEL_COMPLETE:
+            updateLevelCompleteMenu(deltaTime);
+            break;
+            
+        case STATES.GAME_OVER:
+            updateGameOverMenu(deltaTime);
+            break;
+    }
+}
+
+// Main menu update function for 60fps animations
+function updateMainMenu(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Breathing title effect
+    const scale = 1 + Math.sin(time * 2) * 0.02; // 2% scale variation
+    const title = document.querySelector('h1');
+    if (title) {
+        title.style.transform = `scale(${scale})`;
+    }
+    
+    // Glow pulse on input
+    const glow = 0.5 + Math.sin(time * 3) * 0.3; // Pulse between 0.2-0.8
+    elements.playerNameInput.style.boxShadow = `0 0 ${10 + glow * 10}px rgba(0, 170, 255, ${glow})`;
+}
+
+// Scenario menu update function
+function updateScenarioMenu(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Gentle popup breathing effect
+    const scale = 1 + Math.sin(time * 1.5) * 0.01; // 1% scale variation
+    if (elements.scenarioPopup) {
+        elements.scenarioPopup.style.transform = `scale(${scale})`;
+    }
+    
+    // Border glow animation
+    const glow = 0.4 + Math.sin(time * 2.5) * 0.4; // Pulse between 0-0.8
+    if (elements.scenarioPopup) {
+        elements.scenarioPopup.style.borderColor = `rgba(0, 170, 255, ${glow})`;
+        elements.scenarioPopup.style.boxShadow = `0 0 ${15 + glow * 15}px rgba(0, 170, 255, ${glow * 0.5})`;
+    }
+}
+
+// Gameplay-specific update function
+function updateGameplay(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Floating title animation for 60fps visual feedback
+    const titleElement = document.getElementById('floatingTitle');
+    if (titleElement) {
+        // Gentle floating effect
+        const floatY = Math.sin(time * 1.5) * 3; // 3px vertical float
+        const scale = 1 + Math.sin(time * 2.2) * 0.015; // 1.5% scale breathing
+        const glow = 0.6 + Math.sin(time * 3.5) * 0.3; // Glow pulse
+        
+        titleElement.style.transform = `translateX(-50%) translateY(${floatY}px) scale(${scale})`;
+        titleElement.style.textShadow = `0 0 ${8 + glow * 12}px rgba(0, 255, 136, ${glow})`;
+        
+        // Fade out slightly when ball is launched for less distraction
+        const opacity = game.ball.stuck ? 1 : 0.7;
+        titleElement.style.opacity = opacity;
+    }
     
     // Update game timer
     const newGameTime = Math.floor((performance.now() - game.startTime) / 1000);
@@ -110,6 +189,65 @@ function update(deltaTime) {
     }
 }
 
+// Pause menu update function
+function updatePauseMenu(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Gentle background pulse
+    const backgroundOpacity = 0.85 + Math.sin(time * 1.8) * 0.05; // Subtle opacity variation
+    if (elements.pauseMenu) {
+        elements.pauseMenu.style.backgroundColor = `rgba(0, 0, 0, ${backgroundOpacity})`;
+    }
+    
+    // Selection highlight breathing effect
+    const selectedBtn = document.querySelector('.pause-option.selected');
+    if (selectedBtn) {
+        const glowIntensity = 0.6 + Math.sin(time * 4) * 0.3;
+        selectedBtn.style.boxShadow = `0 0 ${15 + glowIntensity * 10}px rgba(0, 170, 255, ${glowIntensity})`;
+    }
+}
+
+// Level complete menu update function
+function updateLevelCompleteMenu(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Victory celebration pulse
+    const scale = 1 + Math.sin(time * 3) * 0.03; // 3% scale variation for celebration
+    if (elements.levelComplete) {
+        elements.levelComplete.style.transform = `scale(${scale})`;
+    }
+    
+    // Success glow effect
+    const glow = 0.5 + Math.sin(time * 2.2) * 0.4; // Green victory glow
+    if (elements.levelComplete) {
+        elements.levelComplete.style.boxShadow = `0 0 ${20 + glow * 20}px rgba(0, 255, 0, ${glow * 0.6})`;
+    }
+}
+
+// Game over menu update function
+function updateGameOverMenu(deltaTime) {
+    const time = performance.now() * 0.001; // Convert to seconds
+    
+    // Slow dramatic breathing effect
+    const scale = 1 + Math.sin(time * 1.2) * 0.015; // 1.5% scale variation
+    if (elements.gameOver) {
+        elements.gameOver.style.transform = `scale(${scale})`;
+    }
+    
+    // Red warning glow for game over
+    const glow = 0.3 + Math.sin(time * 2.8) * 0.3; // Red dramatic pulse
+    if (elements.gameOver) {
+        elements.gameOver.style.boxShadow = `0 0 ${18 + glow * 15}px rgba(255, 68, 68, ${glow * 0.7})`;
+    }
+    
+    // Selection highlight for game over options
+    const selectedBtn = document.querySelector('.game-over-option.selected');
+    if (selectedBtn) {
+        const selectionGlow = 0.5 + Math.sin(time * 4.5) * 0.4;
+        selectedBtn.style.boxShadow = `0 0 ${12 + selectionGlow * 8}px rgba(0, 170, 255, ${selectionGlow})`;
+    }
+}
+
 // Start the main game loop
 function startGameLoop() {
     gameRunning = true;
@@ -117,21 +255,14 @@ function startGameLoop() {
     gameLoop(lastTime);
 }
 
-// Stop the main game loop
-function stopGameLoop() {
-    gameRunning = false;
-    if (animationId) {
-        cancelAnimationFrame(animationId);
-        animationId = null;
-    }
-}
 
 // Initialize game when DOM is ready
 function initGame() {
-    // Initialize all subsystems
     if (!initElements()) return false;
     setupInput();
-    showMainMenu();
+    game.state = STATES.MENU; 
+    startGameLoop();
+    loadHighScores(); 
     return true;
 }
 

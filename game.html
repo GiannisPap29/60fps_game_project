@@ -55,6 +55,9 @@
 
     <!-- Game Container -->
     <div id="gameContainer" style="display: none;">
+        <!-- Floating Title -->
+        <div id="floatingTitle">ARKANOID GAME</div>
+        
         <!-- HUD - Score, Lives, Level, Time -->
         <div id="hud">
             <div id="playername">Player : </div>
@@ -64,7 +67,7 @@
             <div id="gameTime">Time : 00:00</div>
              
         </div>
-
+        
         <!-- Game Area - Optimized for 60fps -->
         <div id="gameArea" data-gpu-accelerated>
             <!-- Ball -->
@@ -75,6 +78,8 @@
             
             <!-- Bricks Container -->
             <div id="bricksContainer"></div>
+            
+
         </div>
 
         <!-- Game Messages - NO BUTTONS, KEYBOARD HINTS ONLY -->

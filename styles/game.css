@@ -45,7 +45,7 @@ body {
     background-color: #000000;
     border: 2px solid #ffffff;
     display: none;
-    overflow: hidden;
+    overflow: visible;  
     z-index: 50;
 }
 
@@ -93,6 +93,12 @@ body {
     background-color: #111111;
     overflow: hidden;
     z-index: 10;
+    /* ADD THESE WALL BORDERS */
+    border-top: 2px solid #ffffff;     /* Top wall */
+    border-right: 2px solid #ffffff;   /* Right wall */ 
+    border-bottom: 2px solid #ffffff;  /* Bottom wall (optional) */
+    /* NO left border - HUD acts as left wall */
+    
     /* Critical for preventing layout thrashing */
     contain: layout style paint;
     /* Create GPU layer for better performance */
@@ -413,4 +419,23 @@ h1 {
     .pause-option {
         min-width: 150px;
     }
+}
+#floatingTitle {
+    position: absolute;
+    top: -60px;  /* Position above gameContainer */
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 32px;
+    font-weight: bold;
+    color: #00ff88;
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+    z-index: 60;  /* Above game container */
+    pointer-events: none;
+    /* GPU acceleration */
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    contain: layout paint;
+    /* Center text */
+    text-align: center;
+    white-space: nowrap;
 }
