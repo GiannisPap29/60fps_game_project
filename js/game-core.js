@@ -22,8 +22,8 @@ const game = {
     score: 0,
     lives: 3,
     level: 1,
-    startTime: 0,
-    gameTime: 0,
+    gameTime: 0,           // Current seconds (no longer calculated)
+    timerInterval: null,   // Holds the setInterval ID
     playerName: '',
     
     // Ball state properties
@@ -66,6 +66,28 @@ let bricksToRemove = [];
 // Simple FPS counter variables
 let frameCount = 0;
 let fpsStartTime = 0;
+
+
+function startTimer() {
+    if (game.timerInterval) return; // prevent multiple intervals
+    game.timerInterval = setInterval(() => {
+        game.gameTime++;
+        markHudForUpdate('gameTime');
+    }, 1000);
+}
+
+function pauseTimer() {
+    if (game.timerInterval) {
+        clearInterval(game.timerInterval);
+        game.timerInterval = null;
+    }
+}
+
+function resetTimer() {
+    pauseTimer();
+    game.gameTime = 0;
+    markHudForUpdate('gameTime');
+}
 
 // UNIFIED 60FPS GAME LOOP - runs continuously for ALL states
 function gameLoop(currentTime) {
@@ -171,12 +193,7 @@ function updateGameplay(deltaTime) {
         titleElement.style.opacity = opacity;
     }
     
-    // Update game timer
-    const newGameTime = Math.floor((performance.now() - game.startTime) / 1000);
-    if (newGameTime !== game.gameTime) {
-        game.gameTime = newGameTime;
-        markHudForUpdate('gameTime');
-    }
+    // REMOVED: Timer update logic (now handled by setInterval)
     
     // Update all game entities
     updatePaddle(deltaTime);
@@ -188,7 +205,6 @@ function updateGameplay(deltaTime) {
         levelComplete();
     }
 }
-
 // Pause menu update function
 function updatePauseMenu(deltaTime) {
     const time = performance.now() * 0.001; // Convert to seconds

@@ -14,7 +14,8 @@ function startGame() {
     game.score = 0;
     game.lives = 3;
     game.level = 1;
-    game.startTime = performance.now();
+    resetTimer();  // Reset timer to 0
+    startTimer();  // Start the 1-second interval
     
     // Reset HUD cache and mark for updates
     hudCache.score = -1;
@@ -105,6 +106,7 @@ function startLevel(levelNumber) {
 
 // Pause game and show pause menu
 function pauseGame() {
+    pauseTimer();  // Stop the timer
     game.state = STATES.PAUSED;
     game.selectedOption = 0; // Start with resume option
     updatePauseMenuSelection();
@@ -113,6 +115,7 @@ function pauseGame() {
 
 // Resume game from pause
 function resumeGame() {
+    startTimer();  // Resume the timer
     game.state = STATES.PLAYING;
     elements.pauseMenu.style.display = 'none';
 }
@@ -123,8 +126,7 @@ function restartGame() {
     game.score = 0;
     game.lives = 3;
     game.level = 1;
-    game.startTime = performance.now();
-    game.gameTime = 0;
+    resetTimer();  // Reset timer but don't start yet (scenario will start it)
     
     // Reset HUD cache and mark for updates
     hudCache.score = -1;
@@ -245,6 +247,7 @@ function nextLevel() {
 
 // Handle game over state - KEEP 60fps loop running
 function gameOver() {
+    pauseTimer();  // Stop the timer
     game.state = STATES.GAME_OVER;
     game.selectedOption = 0; // Start with play again option
     
