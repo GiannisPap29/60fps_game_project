@@ -20,14 +20,15 @@ const hudCache = {
 let hudUpdateTimer = 0;
 const HUD_UPDATE_INTERVAL = 100; // Update HUD every 100ms instead of every frame
 
-// Initialize and cache all DOM elements
+// Initialize and cache all DOM elements - UPDATED
 function initElements() {
-    // List of required DOM element IDs
+    // List of required DOM element IDs - UPDATED for unified modal system
     const elementIds = [
         'playerSection', 'gameContainer', 'playerNameInput', 'highscoresList',
         'playername', 'ball', 'paddle', 'bricksContainer', 'score', 'lives',
-        'level', 'gameTime', 'gameMessages', 'scenarioPopup', 'scenarioTitle', 
-        'scenarioText', 'levelComplete', 'gameOver', 'pauseMenu'
+        'level', 'gameTime', 'gameMessages', 
+        // UNIFIED MODAL ELEMENTS - ADDED
+        'gameModal', 'modalTitle', 'modalText', 'modalContent', 'modalOptions', 'modalHint'
     ];
     
     // Cache each element and check for missing ones
@@ -43,7 +44,7 @@ function initElements() {
     return true;
 }
 
-// STATE-BASED RENDERING SYSTEM - renders different content based on game state
+// STATE-BASED RENDERING SYSTEM - renders different content based on game state - UPDATED
 function renderByState(currentTime) {
     switch(game.state) {
         case STATES.MENU:
@@ -51,26 +52,16 @@ function renderByState(currentTime) {
             break;
             
         case STATES.SCENARIO:
-            renderScenarioMenu(currentTime);
+        case STATES.PAUSED:
+        case STATES.LEVEL_COMPLETE:
+        case STATES.GAME_OVER:
+        case STATES.ALL_LEVELS_COMPLETE: // NEW state
+            renderGameplay(currentTime); // Show game background
+            renderModalOverlay(currentTime); // UNIFIED modal overlay
             break;
             
         case STATES.PLAYING:
             renderGameplay(currentTime);
-            break;
-            
-        case STATES.PAUSED:
-            renderGameplay(currentTime); // Show frozen game background
-            renderPauseMenuOverlay(currentTime); // Menu overlay on top
-            break;
-            
-        case STATES.LEVEL_COMPLETE:
-            renderGameplay(currentTime); // Show game background
-            renderLevelCompleteOverlay(currentTime); // Menu overlay on top
-            break;
-            
-        case STATES.GAME_OVER:
-            renderGameplay(currentTime); // Show final game state
-            renderGameOverOverlay(currentTime); // Menu overlay on top
             break;
     }
 }
@@ -81,14 +72,6 @@ function renderMainMenu(currentTime) {
     updateHUD(currentTime);
     
     // Future: Add menu highlight animations here
-}
-
-// Scenario menu rendering at 60fps
-function renderScenarioMenu(currentTime) {
-    // Update HUD with batching for performance
-    updateHUD(currentTime);
-    
-    // Future: Add scenario popup animations here
 }
 
 // Gameplay rendering function at 60fps
@@ -117,19 +100,13 @@ function renderGameplay(currentTime) {
     }
 }
 
-// Pause menu overlay rendering at 60fps
-function renderPauseMenuOverlay(currentTime) {
-    // Future: Add pause menu selection animations here
-}
-
-// Level complete overlay rendering at 60fps
-function renderLevelCompleteOverlay(currentTime) {
-    // Future: Add level complete popup animations here
-}
-
-// Game over overlay rendering at 60fps
-function renderGameOverOverlay(currentTime) {
-    // Future: Add game over menu animations here
+// UNIFIED modal overlay rendering at 60fps - ADDED
+function renderModalOverlay(currentTime) {
+    // Modal animations are handled by updateModal() in game-core.js
+    // This function is reserved for future modal-specific rendering needs
+    
+    // Future: Add modal-specific visual effects here
+    // For example: particle effects, background dimming variations, etc.
 }
 
 // Mark HUD elements for batched updates

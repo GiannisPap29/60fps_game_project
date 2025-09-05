@@ -1,5 +1,130 @@
 // All menu systems and UI navigation
-// Handles main menu, pause menu, game over, and scenario screens
+// Handles main menu, unified modal system, and all game state transitions
+
+// UNIFIED MODAL SYSTEM - ADDED
+function showModal(modalType, customData = {}) {
+    const config = MODAL_CONFIGS[modalType];
+    if (!config) {
+        console.error(`Unknown modal type: ${modalType}`);
+        return;
+    }
+    
+    // Set current modal for animation system
+    game.currentModal = modalType;
+    
+    // Update modal title
+    elements.modalTitle.textContent = customData.title || config.text;
+    
+    // Update modal text content
+    if (customData.content) {
+        elements.modalText.style.display = 'none';
+        elements.modalContent.style.display = 'block';
+        elements.modalContent.innerHTML = `<p>${customData.content.replace(/\n\n/g, '</p><p>')}</p>`;
+    } else {
+        elements.modalText.style.display = 'block';
+        elements.modalContent.style.display = 'none';
+        elements.modalText.textContent = config.text;
+    }
+    
+    // Update options based on configuration
+    if (config.optionCount === 1) {
+        elements.modalOptions.style.display = 'none';
+    } else {
+        elements.modalOptions.style.display = 'block';
+        updateModalOptions(config);
+    }
+    
+    // Update keyboard hint
+    elements.modalHint.innerHTML = customData.hint || config.hint;
+    
+    // Show modal
+    elements.gameModal.style.display = 'block';
+    
+    // Reset selection for navigable modals
+    if (config.navigation) {
+        game.selectedOption = 0;
+        updateModalSelection();
+    }
+}
+
+// Update modal options based on configuration - ADDED
+function updateModalOptions(config) {
+    if (!config.options) return;
+    
+    let optionsHTML = '<div class="modal-options">';
+    config.options.forEach((option, index) => {
+        const selectedClass = index === 0 ? 'selected' : '';
+        optionsHTML += `<div class="modal-option ${selectedClass}">${option}</div>`;
+    });
+    optionsHTML += '</div>';
+    
+    elements.modalOptions.innerHTML = optionsHTML;
+}
+
+// Update visual selection in modal options - ADDED
+function updateModalSelection() {
+    const config = MODAL_CONFIGS[game.currentModal];
+    if (!config || !config.navigation) return;
+    
+    const options = document.querySelectorAll('.modal-option');
+    options.forEach((option, index) => {
+        option.classList.toggle('selected', index === game.selectedOption);
+    });
+}
+
+// Hide modal - ADDED
+function hideModal() {
+    elements.gameModal.style.display = 'none';
+    game.currentModal = null;
+}
+
+// Navigate modal options - UNIFIED
+function navigateModal(direction) {
+    const config = MODAL_CONFIGS[game.currentModal];
+    if (!config || !config.navigation) return;
+    
+    if (direction === 'ArrowLeft') {
+        game.selectedOption = Math.max(0, game.selectedOption - 1);
+    } else if (direction === 'ArrowRight') {
+        game.selectedOption = Math.min(config.optionCount - 1, game.selectedOption + 1);
+    }
+    updateModalSelection();
+}
+
+// Execute selected modal option - UNIFIED
+function selectModalOption() {
+    const config = MODAL_CONFIGS[game.currentModal];
+    if (!config) return;
+    
+    switch (game.currentModal) {
+        case 'SCENARIO':
+            hideScenario();
+            break;
+            
+        case 'PAUSE':
+            if (game.selectedOption === 0) {
+                resumeGame();
+            } else if (game.selectedOption === 1) {
+                restartGame();
+            } else {
+                showMainMenu();
+            }
+            break;
+            
+        case 'LEVEL_COMPLETE':
+            nextLevel();
+            break;
+            
+        case 'GAME_OVER':
+        case 'ALL_LEVELS_COMPLETE':
+            if (game.selectedOption === 0) {
+                startGame();
+            } else {
+                showMainMenu();
+            }
+            break;
+    }
+}
 
 // Start a new game from main menu
 function startGame() {
@@ -39,14 +164,10 @@ function startGame() {
 function showMainMenu() {
     game.state = STATES.MENU;
     
-    
-    // Show menu elements and hide game elements
+    // Hide modal and show menu elements
+    hideModal();
     elements.playerSection.style.display = 'block';
     elements.gameContainer.style.display = 'none';
-    elements.scenarioPopup.style.display = 'none';
-    elements.levelComplete.style.display = 'none';
-    elements.gameOver.style.display = 'none';
-    elements.pauseMenu.style.display = 'none';
     
     // Clear any pending brick removals
     bricksToRemove.length = 0;
@@ -55,24 +176,25 @@ function showMainMenu() {
     loadHighScores();
 }
 
-// Show level scenario popup
+// Show level scenario popup - UPDATED
 function showScenario(levelNumber) {
     const story = getLevelStory(levelNumber);
     if (story) {
         game.state = STATES.SCENARIO;
-        elements.scenarioTitle.textContent = story.title;
-        elements.scenarioText.innerHTML = `<p>${story.text.replace(/\n\n/g, '</p><p>')}</p>`;
         elements.gameContainer.style.display = 'block';
-        elements.scenarioPopup.style.display = 'block';
+        showModal('SCENARIO', {
+            title: story.title,
+            content: story.text
+        });
     } else {
         // No scenario available start level directly
         startLevel(levelNumber);
     }
 }
 
-// Hide scenario and start level
+// Hide scenario and start level - UPDATED
 function hideScenario() {
-    elements.scenarioPopup.style.display = 'none';
+    hideModal();
     
     // Load level data and initialize bricks
     const levelResult = loadLevel(game.level);
@@ -104,23 +226,21 @@ function startLevel(levelNumber) {
     startGameLoop();
 }
 
-// Pause game and show pause menu
+// Pause game and show pause menu - UPDATED
 function pauseGame() {
     pauseTimer();  // Stop the timer
     game.state = STATES.PAUSED;
-    game.selectedOption = 0; // Start with resume option
-    updatePauseMenuSelection();
-    elements.pauseMenu.style.display = 'block';
+    showModal('PAUSE');
 }
 
-// Resume game from pause
+// Resume game from pause - UPDATED
 function resumeGame() {
     startTimer();  // Resume the timer
     game.state = STATES.PLAYING;
-    elements.pauseMenu.style.display = 'none';
+    hideModal();
 }
 
-// Restart game from level 1 with same player name
+// Restart game from level 1 with same player name - UPDATED
 function restartGame() {
     // Reset game state but keep player name
     game.score = 0;
@@ -138,106 +258,28 @@ function restartGame() {
     markHudForUpdate('level');
     markHudForUpdate('gameTime');
     
-    // Hide pause menu and start from level 1
-    elements.pauseMenu.style.display = 'none';
+    // Hide modal and start from level 1
+    hideModal();
     showScenario(1);
 }
 
-// Navigate pause menu options
-function navigatePauseMenu(direction) {
-    if (direction === 'ArrowLeft') {
-        game.selectedOption = Math.max(0, game.selectedOption - 1);
-    } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(2, game.selectedOption + 1); // 3 options: 0, 1, 2
-    }
-    updatePauseMenuSelection();
-}
-
-// Update visual selection in pause menu
-function updatePauseMenuSelection() {
-    const resumeBtn = document.getElementById('resumeBtn');
-    const restartBtn = document.getElementById('restartBtn');
-    const pauseQuitBtn = document.getElementById('pauseQuitBtn');
-    
-    // Clear all selections
-    resumeBtn.classList.remove('selected');
-    restartBtn.classList.remove('selected');
-    pauseQuitBtn.classList.remove('selected');
-    
-    // Apply selection to current option
-    if (game.selectedOption === 0) {
-        resumeBtn.classList.add('selected');
-    } else if (game.selectedOption === 1) {
-        restartBtn.classList.add('selected');
-    } else {
-        pauseQuitBtn.classList.add('selected');
-    }
-}
-
-// Execute selected pause menu option
-function selectPauseOption() {
-    if (game.selectedOption === 0) {
-        resumeGame();
-    } else if (game.selectedOption === 1) {
-        restartGame();
-    } else {
-        showMainMenu();
-    }
-}
-
-// Navigate game over menu options
-function navigateGameOverMenu(direction) {
-    if (direction === 'ArrowLeft') {
-        game.selectedOption = Math.max(0, game.selectedOption - 1);
-    } else if (direction === 'ArrowRight') {
-        game.selectedOption = Math.min(1, game.selectedOption + 1); // 2 options: 0, 1
-    }
-    updateGameOverMenuSelection();
-}
-
-// Update visual selection in game over menu
-function updateGameOverMenuSelection() {
-    const playAgainBtn = document.getElementById('playAgainBtn');
-    const quitToMenuBtn = document.getElementById('quitToMenuBtn');
-    
-    // Clear all selections
-    playAgainBtn.classList.remove('selected');
-    quitToMenuBtn.classList.remove('selected');
-    
-    // Apply selection to current option
-    if (game.selectedOption === 0) {
-        playAgainBtn.classList.add('selected');
-    } else {
-        quitToMenuBtn.classList.add('selected');
-    }
-}
-
-// Execute selected game over menu option
-function selectGameOverOption() {
-    if (game.selectedOption === 0) {
-        startGame();
-    } else {
-        showMainMenu();
-    }
-}
-
-// Handle level completion
+// Handle level completion - UPDATED
 function levelComplete() {
     game.state = STATES.LEVEL_COMPLETE;
     game.score += 500; // Level completion bonus
     markHudForUpdate('score');
-    elements.levelComplete.style.display = 'block';
+    showModal('LEVEL_COMPLETE');
 }
 
-// Advance to next level
+// Advance to next level - UPDATED
 function nextLevel() {
     game.level++;
     markHudForUpdate('level');
-    elements.levelComplete.style.display = 'none';
+    hideModal();
     
-    // Check if all levels completed
-    if (game.level > 5) {
-        gameOver();
+    // Check if all levels completed - UPDATED
+    if (game.level > getTotalLevels()) {
+        allLevelsComplete();
         return;
     }
     
@@ -245,20 +287,34 @@ function nextLevel() {
     showScenario(game.level);
 }
 
-// Handle game over state - KEEP 60fps loop running
+// Handle all levels completion - NEW FUNCTION
+function allLevelsComplete() {
+    pauseTimer();  // Stop the timer
+    game.state = STATES.ALL_LEVELS_COMPLETE;
+    
+    // Submit final score
+    submitScore();
+    
+    // Show victory screen with final score and time
+    const minutes = Math.floor(game.gameTime / 60);
+    const seconds = game.gameTime % 60;
+    const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    
+    showModal('ALL_LEVELS_COMPLETE', {
+        content: `Congratulations, Captain! You have successfully escaped the Cosmic Brickfield!<br><br>Final Score: ${game.score}<br>Total Time: ${timeString}<br><br>The galaxy salutes your courage and skill!`
+    });
+}
+
+// Handle game over state - UPDATED
 function gameOver() {
     pauseTimer();  // Stop the timer
     game.state = STATES.GAME_OVER;
-    game.selectedOption = 0; // Start with play again option
-    
-    // KEEP 60fps loop running for smooth menu animations
-    // Don't stop the game loop - just change state
     
     // Submit final score
     submitScore();
     
     // Show game over screen with final score
-    elements.gameOver.style.display = 'block';
-    document.getElementById('finalScore').textContent = game.score;
-    updateGameOverMenuSelection();
+    showModal('GAME_OVER', {
+        content: `Your ship was destroyed in the Cosmic Brickfield...<br><br>Final Score: ${game.score}<br><br>Try again to escape the galaxy's most dangerous sector!`
+    });
 }

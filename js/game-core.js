@@ -6,14 +6,54 @@ const GAME_WIDTH = 1000;
 const GAME_HEIGHT = 800;
 const HUD_WIDTH = 200;  
 
-// Game states enumeration
+// Game states enumeration - UPDATED with new state
 const STATES = {
     MENU: 'menu',
     SCENARIO: 'scenario',
     PLAYING: 'playing',
     PAUSED: 'paused',
     LEVEL_COMPLETE: 'levelComplete',
-    GAME_OVER: 'gameOver'
+    GAME_OVER: 'gameOver',
+    ALL_LEVELS_COMPLETE: 'allLevelsComplete'  // NEW
+};
+
+// Modal configuration constants - ADDED
+const MODAL_CONFIGS = {
+    SCENARIO: {
+        text: "", // Dynamic - will be set from level story data
+        optionCount: 1,
+        navigation: false,
+        action: 'continue',
+        hint: 'Press <strong>SPACE</strong> or <strong>ENTER</strong> to begin mission'
+    },
+    PAUSE: {
+        text: "Game Paused",
+        optionCount: 3,
+        navigation: true,
+        options: ['Resume', 'Restart', 'Menu'],
+        hint: 'Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm'
+    },
+    LEVEL_COMPLETE: {
+        text: "Level Complete!",
+        optionCount: 1,
+        navigation: false,
+        action: 'continue',
+        hint: 'Press <strong>SPACE</strong> or <strong>ENTER</strong> to continue'
+    },
+    GAME_OVER: {
+        text: "Game Over",
+        optionCount: 2,
+        navigation: true,
+        options: ['Play Again', 'Back to Menu'],
+        hint: 'Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm'
+    },
+    ALL_LEVELS_COMPLETE: {
+        text: "Victory! All Sectors Cleared!",
+        optionCount: 2,
+        navigation: true,
+        options: ['Play Again', 'Back to Menu'],
+        hint: 'Use <strong>Arrow Left/Right</strong> to select, <strong>SPACE</strong> or <strong>ENTER</strong> to confirm'
+    }
 };
 
 // Main game state object
@@ -52,7 +92,10 @@ const game = {
     activeBricksList: [], // Only non-destroyed bricks for collision detection
     
     // Menu navigation state
-    selectedOption: 0
+    selectedOption: 0,
+    
+    // Current modal state - ADDED
+    currentModal: null
 };
 
 // Game loop timing variables
@@ -66,7 +109,6 @@ let bricksToRemove = [];
 // Simple FPS counter variables
 let frameCount = 0;
 let fpsStartTime = 0;
-
 
 function startTimer() {
     if (game.timerInterval) return; // prevent multiple intervals
@@ -110,7 +152,7 @@ function gameLoop(currentTime) {
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// State-based update system for 60fps across all states
+// State-based update system for 60fps across all states - UPDATED
 function updateByState(deltaTime) {
     switch(game.state) {
         case STATES.MENU:
@@ -118,23 +160,15 @@ function updateByState(deltaTime) {
             break;
             
         case STATES.SCENARIO:
-            updateScenarioMenu(deltaTime);
+        case STATES.PAUSED:
+        case STATES.LEVEL_COMPLETE:
+        case STATES.GAME_OVER:
+        case STATES.ALL_LEVELS_COMPLETE:
+            updateModal(deltaTime);  // UNIFIED modal update
             break;
             
         case STATES.PLAYING:
             updateGameplay(deltaTime);
-            break;
-            
-        case STATES.PAUSED:
-            updatePauseMenu(deltaTime);
-            break;
-            
-        case STATES.LEVEL_COMPLETE:
-            updateLevelCompleteMenu(deltaTime);
-            break;
-            
-        case STATES.GAME_OVER:
-            updateGameOverMenu(deltaTime);
             break;
     }
 }
@@ -155,21 +189,39 @@ function updateMainMenu(deltaTime) {
     elements.playerNameInput.style.boxShadow = `0 0 ${10 + glow * 10}px rgba(0, 170, 255, ${glow})`;
 }
 
-// Scenario menu update function
-function updateScenarioMenu(deltaTime) {
+// UNIFIED modal update function for 60fps animations - ADDED
+function updateModal(deltaTime) {
     const time = performance.now() * 0.001; // Convert to seconds
     
-    // Gentle popup breathing effect
+    if (!elements.gameModal) return;
+    
+    // Gentle breathing effect for all modals
     const scale = 1 + Math.sin(time * 1.5) * 0.01; // 1% scale variation
-    if (elements.scenarioPopup) {
-        elements.scenarioPopup.style.transform = `scale(${scale})`;
+    elements.gameModal.style.transform = `scale(${scale})`;
+    
+    // Border glow animation based on modal type
+    let glowColor = 'rgba(0, 170, 255, '; // Default blue
+    
+    if (game.state === STATES.LEVEL_COMPLETE || game.state === STATES.ALL_LEVELS_COMPLETE) {
+        glowColor = 'rgba(0, 255, 0, '; // Green for success
+    } else if (game.state === STATES.GAME_OVER) {
+        glowColor = 'rgba(255, 68, 68, '; // Red for game over
+    } else if (game.state === STATES.PAUSED) {
+        glowColor = 'rgba(255, 170, 0, '; // Orange for pause
     }
     
-    // Border glow animation
     const glow = 0.4 + Math.sin(time * 2.5) * 0.4; // Pulse between 0-0.8
-    if (elements.scenarioPopup) {
-        elements.scenarioPopup.style.borderColor = `rgba(0, 170, 255, ${glow})`;
-        elements.scenarioPopup.style.boxShadow = `0 0 ${15 + glow * 15}px rgba(0, 170, 255, ${glow * 0.5})`;
+    elements.gameModal.style.borderColor = glowColor + glow + ')';
+    elements.gameModal.style.boxShadow = `0 0 ${15 + glow * 15}px ${glowColor}${glow * 0.5})`;
+    
+    // Selection highlight breathing effect for navigable options
+    const config = MODAL_CONFIGS[game.currentModal];
+    if (config && config.navigation) {
+        const selectedOption = document.querySelector('.modal-option.selected');
+        if (selectedOption) {
+            const selectionGlow = 0.6 + Math.sin(time * 4) * 0.3;
+            selectedOption.style.boxShadow = `0 0 ${15 + selectionGlow * 10}px rgba(0, 170, 255, ${selectionGlow})`;
+        }
     }
 }
 
@@ -193,8 +245,6 @@ function updateGameplay(deltaTime) {
         titleElement.style.opacity = opacity;
     }
     
-    // REMOVED: Timer update logic (now handled by setInterval)
-    
     // Update all game entities
     updatePaddle(deltaTime);
     updateBall(deltaTime);
@@ -205,64 +255,6 @@ function updateGameplay(deltaTime) {
         levelComplete();
     }
 }
-// Pause menu update function
-function updatePauseMenu(deltaTime) {
-    const time = performance.now() * 0.001; // Convert to seconds
-    
-    // Gentle background pulse
-    const backgroundOpacity = 0.85 + Math.sin(time * 1.8) * 0.05; // Subtle opacity variation
-    if (elements.pauseMenu) {
-        elements.pauseMenu.style.backgroundColor = `rgba(0, 0, 0, ${backgroundOpacity})`;
-    }
-    
-    // Selection highlight breathing effect
-    const selectedBtn = document.querySelector('.pause-option.selected');
-    if (selectedBtn) {
-        const glowIntensity = 0.6 + Math.sin(time * 4) * 0.3;
-        selectedBtn.style.boxShadow = `0 0 ${15 + glowIntensity * 10}px rgba(0, 170, 255, ${glowIntensity})`;
-    }
-}
-
-// Level complete menu update function
-function updateLevelCompleteMenu(deltaTime) {
-    const time = performance.now() * 0.001; // Convert to seconds
-    
-    // Victory celebration pulse
-    const scale = 1 + Math.sin(time * 3) * 0.03; // 3% scale variation for celebration
-    if (elements.levelComplete) {
-        elements.levelComplete.style.transform = `scale(${scale})`;
-    }
-    
-    // Success glow effect
-    const glow = 0.5 + Math.sin(time * 2.2) * 0.4; // Green victory glow
-    if (elements.levelComplete) {
-        elements.levelComplete.style.boxShadow = `0 0 ${20 + glow * 20}px rgba(0, 255, 0, ${glow * 0.6})`;
-    }
-}
-
-// Game over menu update function
-function updateGameOverMenu(deltaTime) {
-    const time = performance.now() * 0.001; // Convert to seconds
-    
-    // Slow dramatic breathing effect
-    const scale = 1 + Math.sin(time * 1.2) * 0.015; // 1.5% scale variation
-    if (elements.gameOver) {
-        elements.gameOver.style.transform = `scale(${scale})`;
-    }
-    
-    // Red warning glow for game over
-    const glow = 0.3 + Math.sin(time * 2.8) * 0.3; // Red dramatic pulse
-    if (elements.gameOver) {
-        elements.gameOver.style.boxShadow = `0 0 ${18 + glow * 15}px rgba(255, 68, 68, ${glow * 0.7})`;
-    }
-    
-    // Selection highlight for game over options
-    const selectedBtn = document.querySelector('.game-over-option.selected');
-    if (selectedBtn) {
-        const selectionGlow = 0.5 + Math.sin(time * 4.5) * 0.4;
-        selectedBtn.style.boxShadow = `0 0 ${12 + selectionGlow * 8}px rgba(0, 170, 255, ${selectionGlow})`;
-    }
-}
 
 // Start the main game loop
 function startGameLoop() {
@@ -270,7 +262,6 @@ function startGameLoop() {
     lastTime = performance.now();
     gameLoop(lastTime);
 }
-
 
 // Initialize game when DOM is ready
 function initGame() {

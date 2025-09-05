@@ -25,8 +25,12 @@ function setupInput() {
         if (!keys[e.code + '_pressed']) {
             keys[e.code + '_pressed'] = true;
             
-            // Menu states handle all keys as discrete events
-            if (game.state === STATES.PAUSED || game.state === STATES.GAME_OVER) {
+            // Modal states handle all keys as discrete events - UPDATED
+            if (game.state === STATES.SCENARIO || 
+                game.state === STATES.PAUSED || 
+                game.state === STATES.LEVEL_COMPLETE ||
+                game.state === STATES.GAME_OVER ||
+                game.state === STATES.ALL_LEVELS_COMPLETE) {
                 handleGameInput(e.code);
             }
             // Playing state only handles non-movement keys as discrete
@@ -46,7 +50,7 @@ function setupInput() {
     });
 }
 
-// Main input handler for discrete key events
+// Main input handler for discrete key events - UPDATED
 function handleGameInput(keyCode) {
     switch (game.state) {
         case STATES.MENU:
@@ -57,7 +61,7 @@ function handleGameInput(keyCode) {
             
         case STATES.SCENARIO:
             if (keyCode === 'Space' || keyCode === 'Enter') {
-                hideScenario();
+                selectModalOption(); // UNIFIED
             }
             break;
             
@@ -72,24 +76,18 @@ function handleGameInput(keyCode) {
             break;
             
         case STATES.PAUSED:
+        case STATES.GAME_OVER:
+        case STATES.ALL_LEVELS_COMPLETE: // NEW state
             if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
-                navigatePauseMenu(keyCode);
+                navigateModal(keyCode); // UNIFIED navigation
             } else if (keyCode === 'Space' || keyCode === 'Enter') {
-                selectPauseOption();
+                selectModalOption(); // UNIFIED selection
             }
             break;
             
         case STATES.LEVEL_COMPLETE:
             if (keyCode === 'Space' || keyCode === 'Enter') {
-                nextLevel();
-            }
-            break;
-            
-        case STATES.GAME_OVER:
-            if (keyCode === 'ArrowLeft' || keyCode === 'ArrowRight') {
-                navigateGameOverMenu(keyCode);
-            } else if (keyCode === 'Space' || keyCode === 'Enter') {
-                selectGameOverOption();
+                selectModalOption(); // UNIFIED
             }
             break;
     }

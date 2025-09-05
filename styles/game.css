@@ -1,5 +1,5 @@
 /* OPTIMIZED GAME.CSS - 60fps Performance Focus */
-/* Remove unnecessary complexity, keep only GPU acceleration essentials */
+/* Unified Modal System - Dramatically reduced from original */
 
 * {
     box-sizing: border-box;
@@ -34,269 +34,6 @@ body {
     z-index: 100;
 }
 
-/* GAME CONTAINER - CENTERED */
-#gameContainer {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 1200px;
-    height: 800px;
-    background-color: #000000;
-    border: 2px solid #ffffff;
-    display: none;
-    overflow: visible;  
-    z-index: 50;
-}
-
-/* HUD - LEFT SIDEBAR */
-#hud {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 200px;
-    height: 100%;
-    background-color: #333333;
-    border-right: 2px solid #ffffff;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 20px;
-    font-size: 16px;
-    font-weight: bold;
-    gap: 15px;
-    z-index: 5;
-    /* Isolate HUD from game rendering */
-    contain: layout style paint;
-}
-
-#hud > div {
-    width: 100%;
-    text-align: left;
-}
-
-#playername { color: #ffffff; }
-#score { color: #ffaa00; }
-#lives { color: #ff4444; }
-#level { color: #00ff00; }
-#gameTime { color: #00aaff; }
-#fps { color: #cccccc; }
-
-/* GAME AREA - RIGHT SIDE */
-#gameArea {
-    position: absolute;
-    top: 0;
-    left: 200px;
-    width: 1000px;
-    height: 800px;
-    background-color: #111111;
-    overflow: hidden;
-    z-index: 10;
-    /* ADD THESE WALL BORDERS */
-    border-top: 2px solid #ffffff;     /* Top wall */
-    border-right: 2px solid #ffffff;   /* Right wall */ 
-    border-bottom: 2px solid #ffffff;  /* Bottom wall (optional) */
-    /* NO left border - HUD acts as left wall */
-    
-    /* Critical for preventing layout thrashing */
-    contain: layout style paint;
-    /* Create GPU layer for better performance */
-    transform: translateZ(0);
-}
-
-/* BALL - Optimized for 60fps transforms */
-#ball {
-    position: absolute;
-    width: 16px;
-    height: 16px;
-    background-color: #ffffff;
-    border: 2px solid #00aaff;
-    border-radius: 50%;
-    z-index: 20;
-    /* GPU acceleration essentials */
-    will-change: transform;
-    backface-visibility: hidden;
-    transform: translate3d(0, 0, 0);
-    /* Isolate from other elements */
-    contain: layout paint;
-}
-
-/* PADDLE - Optimized for 60fps transforms */
-#paddle {
-    position: absolute;
-    width: 120px;
-    height: 20px;
-    background-color: #00aaff;
-    border: 1px solid #ffffff;
-    border-radius: 4px;
-    z-index: 19;
-    /* GPU acceleration essentials */
-    will-change: transform;
-    backface-visibility: hidden;
-    transform: translate3d(0, 0, 0);
-    /* Isolate from other elements */
-    contain: layout paint;
-}
-
-/* BRICKS CONTAINER */
-#bricksContainer {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 15;
-    /* Optimize brick rendering */
-    contain: layout style paint;
-    transform: translateZ(0);
-}
-
-/* BRICK - Simplified for performance */
-.brick {
-    position: absolute;
-    opacity: 1;
-    /* NO transitions during gameplay - they cause frame drops */
-    transition: none;
-    /* Isolate each brick */
-    contain: layout paint;
-    backface-visibility: hidden;
-}
-
-/* Remove complex destruction animations - immediate removal is faster */
-.brick.destroyed {
-    display: none;
-}
-
-/* GAME MESSAGES - OVERLAY */
-#gameMessages {
-    position: absolute;
-    top: 0;
-    left: 200px;
-    width: 1000px;
-    height: 800px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    z-index: 30;
-}
-
-/* SCENARIO POPUP - NEW */
-#scenarioPopup {
-    background-color: rgba(0, 0, 0, 0.95);
-    border: 2px solid #00aaff;
-    padding: 40px;
-    text-align: center;
-    color: #ffffff;
-    display: none;
-    pointer-events: all;
-    border-radius: 8px;
-    min-width: 500px;
-    max-width: 700px;
-}
-
-#scenarioPopup h2 {
-    color: #00ff00;
-    margin-bottom: 20px;
-    font-size: 24px;
-}
-
-#scenarioText {
-    margin-bottom: 25px;
-    line-height: 1.6;
-    font-size: 16px;
-    text-align: left;
-    max-height: 300px;
-    overflow-y: auto;
-}
-
-#scenarioText p {
-    margin-bottom: 15px;
-}
-
-.scenario-content {
-    width: 100%;
-}
-
-/* OTHER POPUPS */
-#levelComplete, #gameOver, #pauseMenu {
-    background-color: rgba(0, 0, 0, 0.9);
-    border: 2px solid #ffffff;
-    padding: 30px;
-    text-align: center;
-    color: #ffffff;
-    display: none;
-    pointer-events: all;
-    border-radius: 8px;
-    min-width: 400px;
-}
-
-#levelComplete h2 { color: #00ff00; margin-bottom: 15px; }
-#gameOver h2 { color: #ff4444; margin-bottom: 15px; }
-#pauseMenu h2 { color: #ffaa00; margin-bottom: 15px; }
-
-/* UPDATED: Menu options styling for both 2-option and 3-option menus */
-.game-over-options, .pause-options {
-    margin: 20px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: center;
-}
-
-/* For pause menu with 3 options, arrange horizontally on larger screens */
-.pause-options {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    gap: 15px;
-    flex-wrap: wrap;
-}
-
-.game-over-option, .pause-option {
-    padding: 12px 20px;
-    background-color: #333333;
-    border: 2px solid #666666;
-    color: #ffffff;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: all 0.2s ease;
-    min-width: 120px;
-    text-align: center;
-}
-
-.game-over-option.selected, .pause-option.selected {
-    background-color: #00aaff;
-    border-color: #ffffff;
-    color: #000000;
-    transform: scale(1.05);
-    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
-}
-
-/* UPDATED: Special styling for restart button */
-#restartBtn {
-    background-color: #444444;
-    border-color: #ffaa00;
-}
-
-#restartBtn.selected {
-    background-color: #ffaa00;
-    border-color: #ffffff;
-    color: #000000;
-    box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
-}
-
-/* UPDATED: Enhanced keyboard hint for 3-option menu */
-.keyboard-hint {
-    margin-top: 15px;
-    font-size: 12px;
-    color: #aaaaaa;
-    text-align: center;
-    line-height: 1.4;
-}
-
-/* MAIN MENU STYLES */
 h1 {
     color: #00ff00;
     font-size: 24px;
@@ -405,37 +142,274 @@ h1 {
     text-align: center;
 }
 
-/* UTILITY CLASSES */
-.hidden { display: none !important; }
-.visible { display: block !important; }
-
-/* RESPONSIVE ADJUSTMENTS */
-@media (max-width: 768px) {
-    .pause-options {
-        flex-direction: column;
-        gap: 10px;
-    }
-    
-    .pause-option {
-        min-width: 150px;
-    }
+.keyboard-hint {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #aaaaaa;
+    text-align: center;
+    line-height: 1.4;
 }
+
+/* GAME CONTAINER - CENTERED */
+#gameContainer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 1200px;
+    height: 800px;
+    background-color: #000000;
+    border: 2px solid #ffffff;
+    display: none;
+    overflow: visible;  
+    z-index: 50;
+}
+
 #floatingTitle {
     position: absolute;
-    top: -60px;  /* Position above gameContainer */
+    top: -60px;
     left: 50%;
     transform: translateX(-50%);
     font-size: 32px;
     font-weight: bold;
     color: #00ff88;
     text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
-    z-index: 60;  /* Above game container */
+    z-index: 60;
     pointer-events: none;
-    /* GPU acceleration */
     will-change: transform, opacity;
     backface-visibility: hidden;
     contain: layout paint;
-    /* Center text */
     text-align: center;
     white-space: nowrap;
+}
+
+/* HUD - LEFT SIDEBAR */
+#hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200px;
+    height: 100%;
+    background-color: #333333;
+    border-right: 2px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    gap: 15px;
+    z-index: 5;
+    contain: layout style paint;
+}
+
+#hud > div {
+    width: 100%;
+    text-align: left;
+}
+
+#playername { color: #ffffff; }
+#score { color: #ffaa00; }
+#lives { color: #ff4444; }
+#level { color: #00ff00; }
+#gameTime { color: #00aaff; }
+
+/* GAME AREA - RIGHT SIDE */
+#gameArea {
+    position: absolute;
+    top: 0;
+    left: 200px;
+    width: 1000px;
+    height: 800px;
+    background-color: #111111;
+    overflow: hidden;
+    z-index: 10;
+    border-top: 2px solid #ffffff;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    contain: layout style paint;
+    transform: translateZ(0);
+}
+
+/* BALL - Optimized for 60fps transforms */
+#ball {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    background-color: #ffffff;
+    border: 2px solid #00aaff;
+    border-radius: 50%;
+    z-index: 20;
+    will-change: transform;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
+    contain: layout paint;
+}
+
+/* PADDLE - Optimized for 60fps transforms */
+#paddle {
+    position: absolute;
+    width: 120px;
+    height: 20px;
+    background-color: #00aaff;
+    border: 1px solid #ffffff;
+    border-radius: 4px;
+    z-index: 19;
+    will-change: transform;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
+    contain: layout paint;
+}
+
+/* BRICKS CONTAINER */
+#bricksContainer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 15;
+    contain: layout style paint;
+    transform: translateZ(0);
+}
+
+.brick {
+    position: absolute;
+    opacity: 1;
+    transition: none;
+    contain: layout paint;
+    backface-visibility: hidden;
+}
+
+.brick.destroyed {
+    display: none;
+}
+
+/* GAME MESSAGES - OVERLAY */
+#gameMessages {
+    position: absolute;
+    top: 0;
+    left: 200px;
+    width: 1000px;
+    height: 800px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 30;
+}
+
+/* UNIFIED MODAL SYSTEM - REPLACES ALL OLD MODALS */
+#gameModal {
+    background-color: rgba(0, 0, 0, 0.95);
+    border: 2px solid #00aaff;
+    padding: 40px;
+    text-align: center;
+    color: #ffffff;
+    display: none;
+    pointer-events: all;
+    border-radius: 8px;
+    min-width: 400px;
+    max-width: 700px;
+    will-change: transform, border-color, box-shadow;
+    backface-visibility: hidden;
+    contain: layout paint;
+}
+
+.modal-content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+#modalTitle {
+    color: #00ff00;
+    font-size: 24px;
+    font-weight: bold;
+    margin: 0;
+}
+
+#modalText {
+    font-size: 18px;
+    margin: 0;
+}
+
+#modalContent {
+    line-height: 1.6;
+    font-size: 16px;
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+}
+
+#modalContent p {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.modal-options {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.modal-option {
+    padding: 12px 20px;
+    background-color: #333333;
+    border: 2px solid #666666;
+    color: #ffffff;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    min-width: 120px;
+    text-align: center;
+    font-size: 16px;
+    will-change: transform, background-color, border-color, box-shadow;
+    backface-visibility: hidden;
+}
+
+.modal-option.selected {
+    background-color: #00aaff;
+    border-color: #ffffff;
+    color: #000000;
+    transform: scale(1.05);
+    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
+}
+
+.modal-option:nth-child(2) {
+    background-color: #444444;
+    border-color: #ffaa00;
+}
+
+.modal-option:nth-child(2).selected {
+    background-color: #ffaa00;
+    border-color: #ffffff;
+    color: #000000;
+    box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+}
+
+#modalHint {
+    font-size: 12px;
+    color: #aaaaaa;
+    text-align: center;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* RESPONSIVE ADJUSTMENTS */
+@media (max-width: 768px) {
+    .modal-options {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .modal-option {
+        min-width: 150px;
+    }
 }
